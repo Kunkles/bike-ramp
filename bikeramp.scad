@@ -19,7 +19,7 @@ hill_width  = 300;   // riding width (mm)
 hill_height = 45;    // crest height (mm)
 humps       = 1;     // 1 = single hill, 2 = camel back, ...
 crest_flat  = 0;     // roller only: flat run held at each crest (mm)
-bevel_run   = 90;    // side taper: outer this-many mm slope down to the floor. 0 = vertical sides
+bevel_run   = 40;    // side taper: outer this-many mm slope down to the floor. 0 = vertical sides
 edge_lip    = 1.2;   // thickness at the toe and outer edges. Raising it makes the edge
                      // sturdier but shrinks the fully-solid zone near the toe
 

@@ -20,7 +20,7 @@
     shape: 'roller',   // 'roller' | 'drop' | 'kicker'
     deck: 150,         // drop only: flat run before the edge
     hillLength: 600, hillWidth: 300, hillHeight: 45, humps: 1,
-    bevelRun: 90, edgeLip: 1.2,
+    bevelRun: 40, edgeLip: 1.2,
     bedX: 250, bedY: 250,      // usable bed, after edge margin
     tabDepth: 12, tabNeck: 18, tabTip: 26, fit: 0.12, minTabH: 10,
     spikeLen: 0,       // ground spike protrusion, mm. 0 = no spike mounts
@@ -362,6 +362,22 @@
     var t = Math.min(1, Math.max(0, Math.min(y, p.hillWidth - y) / p.bevelRun));
     return p.edgeLip + (p.hillHeight - p.edgeLip) * t;
   }
+  // The width you can actually ride on: the part at full height, with the side
+  // tapers taken off. On a tall ramp the taper eats most of the width, and the
+  // stated width is the misleading number.
+  function flatWidth(p) {
+    var W = p.hillWidth, H = p.hillHeight, lo = null, hi = null, y;
+    for (y = 0; y <= W; y += 0.5) {
+      if (profY(p, y) >= H - 0.01) { if (lo === null) lo = y; hi = y; }
+    }
+    return lo === null ? 0 : hi - lo;
+  }
+  // How steep the side is where it drops away from that flat.
+  function flankDeg(p) {
+    if (p.bevelRun <= 0) return 90;
+    return Math.atan((p.hillHeight - p.edgeLip) / p.bevelRun) * 180 / Math.PI;
+  }
+
   function flankAt(p, x, y) { return profY(p, y) + reliefAt(p, x, y); }
   function hAt(p, x, y) { return Math.min(profX(p, x), flankAt(p, x, y)); }
   // Surface height for a piece that carries one relief value throughout.
@@ -1263,6 +1279,7 @@
 
   var api = { DEFAULTS: DEFAULTS, PRINT: PRINT, build: build, tiling: tiling,
               hAt: hAt, profX: profX, profY: profY, maxSlopeDeg: maxSlopeDeg,
+              flatWidth: flatWidth, flankDeg: flankDeg,
               measure: measure, estimate: estimate, tileMesh: tileMesh,
               stlBinary: stlBinary, zip: zip,
               SPIKE: SPIKE, spikeSpots: spikeSpots, spikeMesh: spikeMesh,

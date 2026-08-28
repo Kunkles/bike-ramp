@@ -9,25 +9,25 @@
 
   var PRESETS = {
     'First hill':  { shape:'roller', hillLength:600, hillWidth:300, hillHeight:45,
-                     humps:1, bevelRun:90 },
+                     humps:1, bevelRun:40 },
     'Taller':      { shape:'roller', hillLength:800, hillWidth:340, hillHeight:70,
-                     humps:1, bevelRun:100 },
+                     humps:1, bevelRun:40 },
     'Camel back':  { shape:'roller', hillLength:1000, hillWidth:300, hillHeight:50,
-                     humps:2, bevelRun:90 },
+                     humps:2, bevelRun:40 },
     'Medium':      { shape:'roller', hillLength:920, hillWidth:330, hillHeight:90,
-                     humps:1, crestFlat:30, bevelRun:80 },
+                     humps:1, crestFlat:30, bevelRun:40 },
     'Up (med)':    { shape:'rise', hillLength:445, hillWidth:330, hillHeight:90,
-                     bevelRun:80 },
+                     bevelRun:40 },
     'Flat (med)':  { shape:'flat', hillLength:400, hillWidth:330, hillHeight:90,
-                     bevelRun:80 },
+                     bevelRun:40 },
     'Down (med)':  { shape:'fall', hillLength:445, hillWidth:330, hillHeight:90,
-                     bevelRun:80 },
+                     bevelRun:40 },
     'Wide & low':  { shape:'roller', hillLength:700, hillWidth:480, hillHeight:35,
-                     humps:1, bevelRun:130 },
+                     humps:1, bevelRun:40 },
     'Step drop':   { shape:'drop', hillLength:500, hillWidth:300, hillHeight:50,
-                     deck:150, bevelRun:90 },
+                     deck:150, bevelRun:40 },
     'Little jump': { shape:'kicker', hillLength:350, hillWidth:300, hillHeight:40,
-                     bevelRun:90 }
+                     bevelRun:40 }
   };
 
   var SHAPES = [
@@ -144,7 +144,10 @@
              'the max slope.',
         show:function () { return state.shape === 'roller'; } },
       { k:'bevelRun',   label:'Side taper', min:0,   max:250,  step:5,  unit:'mm',
-        hint:'How far the sides slope down to the floor. 0 gives a cliff edge.' },
+        hint:'How far the sides slope down to the floor. It comes straight off ' +
+             'the platform \u2014 twice this is width he cannot ride on. On a ' +
+             'tall ramp the taper is steep however you set it, so it buys ' +
+             'little; on a low one it is a genuinely gentle run-off.' },
       { k:'edgeLip',    label:'Toe thickness', min:1.2, max:5, step:0.2, unit:'mm',
         hint:'How thick the ramp is at its very edge. Sturdier when raised, but ' +
              'it also shrinks the fully-solid zone near the toe \u2014 so raise ' +
@@ -674,6 +677,11 @@
     $('#ro-slope-label').textContent = 'Max slope';
     $('#ro-slope').innerHTML = sl.toFixed(1) + '\u00b0' +
       '<span class="sub">' + slopeWord(sl) + '</span>';
+    // Square sides: the platform is the deck between the channels, and the
+    // channel lip is a kerb rather than a slope to run off.
+    var dflat = d.sheet.y1 - d.sheet.y0 - 2 * d.params.grooveDepth;
+    $('#ro-flat').innerHTML = Math.round(dflat) +
+      '<span class="sub">mm, ' + d.params.channelCap + 'mm kerb</span>';
     $('#ro-filament').innerHTML = (e.grams / 1000).toFixed(2) +
       '<span class="sub">kg</span>';
     $('#ro-time').innerHTML = '\u2248' + Math.round(e.hours) + '<span class="sub">h</span>';
@@ -700,6 +708,10 @@
     $('#ro-slope-label').textContent = r.slopeLabel;
     $('#ro-slope').innerHTML = r.slope.toFixed(1) + '\u00b0' +
       '<span class="sub">' + slopeWord(r.slope) + '</span>';
+    // What he can actually ride on, which is not the width you set.
+    var flat = BR.flatWidth(r.params), flank = BR.flankDeg(r.params);
+    $('#ro-flat').innerHTML = Math.round(flat) +
+      '<span class="sub">mm, sides ' + Math.round(flank) + '\u00b0</span>';
     $('#ro-filament').innerHTML = (e.grams / 1000).toFixed(2) +
       '<span class="sub">kg</span>';
     $('#ro-time').innerHTML = '\u2248' + Math.round(e.hours) + '<span class="sub">h</span>';
