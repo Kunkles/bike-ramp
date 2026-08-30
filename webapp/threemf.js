@@ -82,7 +82,30 @@
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n' +
     ' <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n' +
     ' <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>\n' +
+    ' <Default Extension="png" ContentType="image/png"/>\n' +
+    ' <Default Extension="gcode" ContentType="text/x.gcode"/>\n' +
     '</Types>\n';
+
+  // Studio writes these alongside the model. plate_N.json and the thumbnails
+  // are slicing output and cannot be needed to open a file, but these are
+  // static and cost nothing, so they go in rather than being another variable.
+  // Must start with "BambuStudio-" -- see rootModel.
+  var BBL_APP = 'BambuStudio-02.08.02.60';
+
+  var SLICE_INFO =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n  <header>\n' +
+    '    <header_item key="X-BBL-Client-Type" value="slicer"/>\n' +
+    '    <header_item key="X-BBL-Client-Version" value="02.08.02.60"/>\n' +
+    '  </header>\n</config>\n';
+
+  function cutInformation(n) {
+    var out = ['<?xml version="1.0" encoding="utf-8"?>\n<objects>\n'], i;
+    for (i = 1; i <= n; i++)
+      out.push(' <object id="' + i + '">\n' +
+               '  <cut_id id="0" check_sum="1" connectors_cnt="0"/>\n </object>\n');
+    out.push('</objects>\n');
+    return out.join('');
+  }
 
   var RELS =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -138,6 +161,8 @@
     // the row above -- which is exactly what it did.
     function put(it, pl, row, w, h, rot) {
       it.at = [row.x, row.y]; it.rot = rot;
+      it.pw = w; it.ph = h;                    // footprint as actually placed
+      it.row = row;                            // for centring rows on each other
       row.x += w + g;
       pl.items.push(it);
     }
@@ -195,11 +220,100 @@
       }
 
       if (!placed) {
-        // genuinely bigger than the bed in both orientations
+        // Nowhere legal: either bigger than the bed in both orientations, or
+        // boxed in by keep-outs. It lands at 0,0 -- which is INSIDE the
+        // keep-outs -- so this has to be visible rather than silently shipped.
+        // pack() reports it on the returned array; callers must check.
         it.oversize = true; it.at = [0, 0]; it.rot = false;
         var op = { rows: [], y: 0, items: [it], oversize: true };
         plates.push(op);
       }
+    });
+    // The packer fills from the front-left corner, so a plate that is not full
+    // leaves everything hugging two edges, and short rows stay left-aligned
+    // under long ones. Prints are more consistent nearer the middle of the bed,
+    // and a tight cluster is less travel between parts, so:
+    //
+    //   1. slide the whole plate down/up so the stack of rows is centred, then
+    //   2. centre each row across the bed, so the rows line up on each other.
+    //
+    // Each move is rigid over a whole row or the whole plate, so the gaps the
+    // packer left are preserved and no new overlap can appear -- rows never
+    // overlap in y, and shifting one in x cannot change that.
+    //
+    // Both shifts are clamped rather than assumed: centring can walk a part
+    // into a keep-out (the prime tower sits at the back, so centring in y moves
+    // toward it). Zero shift is known good, so binary-search the largest
+    // fraction of the ideal shift that is still legal.
+    function boxOf(it, dx, dy) {
+      return [it.at[0] + dx, it.at[1] + dy,
+              it.at[0] + dx + it.pw, it.at[1] + dy + it.ph];
+    }
+    function legal(list, dx, dy) {
+      for (var i = 0; i < list.length; i++) {
+        var b = boxOf(list[i], dx, dy);
+        if (b[0] < -1e-9 || b[1] < -1e-9) return false;
+        if (b[2] > bedX + 1e-9 || b[3] > bedY + 1e-9) return false;
+        if (clashes(b[0], b[1], b[2] - b[0], b[3] - b[1])) return false;
+      }
+      return true;
+    }
+    // Largest fraction of `want` that keeps `list` legal, moving along one axis.
+    function most(list, want, isY) {
+      function ok(v) { return isY ? legal(list, 0, v) : legal(list, v, 0); }
+      if (Math.abs(want) < 1e-9) return 0;
+      if (ok(want)) return want;
+      var lo = 0, hi = 1, k, mid;
+      for (k = 0; k < 24; k++) {
+        mid = (lo + hi) / 2;
+        if (ok(want * mid)) lo = mid; else hi = mid;
+      }
+      return want * lo;
+    }
+    function span(list) {
+      var a = Infinity, b = -Infinity;
+      list.forEach(function (it) {
+        var q = boxOf(it, 0, 0);
+        if (q[0] < a) a = q[0];
+        if (q[2] > b) b = q[2];
+      });
+      return [a, b];
+    }
+    function spanY(list) {
+      var a = Infinity, b = -Infinity;
+      list.forEach(function (it) {
+        var q = boxOf(it, 0, 0);
+        if (q[1] < a) a = q[1];
+        if (q[3] > b) b = q[3];
+      });
+      return [a, b];
+    }
+    function shift(list, dx, dy) {
+      list.forEach(function (it) { it.at = [it.at[0] + dx, it.at[1] + dy]; });
+    }
+    plates.forEach(function (pl) {
+      if (pl.oversize || !pl.items.length) return;
+      // 1. the stack of rows, vertically
+      var vy = spanY(pl.items);
+      shift(pl.items, 0, most(pl.items, (bedY - (vy[1] - vy[0])) / 2 - vy[0], true));
+      // 2. each row, horizontally, at its final y
+      var byRow = [];
+      pl.items.forEach(function (it) {
+        var r = byRow.filter(function (q) { return q.row === it.row; })[0];
+        if (!r) { r = { row: it.row, list: [] }; byRow.push(r); }
+        r.list.push(it);
+      });
+      byRow.forEach(function (r) {
+        var vx = span(r.list);
+        shift(r.list, most(r.list, (bedX - (vx[1] - vx[0])) / 2 - vx[0], false), 0);
+      });
+    });
+
+    plates.unplaceable = [];
+    plates.forEach(function (pl) {
+      pl.items.forEach(function (it) {
+        if (it.oversize) plates.unplaceable.push(it.part.name);
+      });
     });
     return plates;
   }
@@ -300,7 +414,7 @@
   }
 
   function modelSettings(plates) {
-    var out = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'], id = 1;
+    var out = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'], id = 2;
     var ids = [];
     plates.forEach(function (pl) {
       var row = [];
@@ -308,11 +422,11 @@
         out.push('  <object id="' + id + '">\n' +
                  '    <metadata key="name" value="' + esc(o.name) + '"/>\n' +
                  '    <metadata key="extruder" value="1"/>\n' +
-                 '    <part id="1" subtype="normal_part">\n' +
+                 '    <part id="' + (id - 1) + '" subtype="normal_part">\n' +
                  '      <metadata key="name" value="' + esc(o.name) + '"/>\n' +
                  '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>\n' +
                  '    </part>\n  </object>\n');
-        row.push(id); id++;
+        row.push(id); id += 2;
       });
       ids.push(row);
     });
@@ -332,29 +446,152 @@
     return out.join('');
   }
 
+  // Print settings Bambu Studio will pick up. Deliberately a small set: the
+  // process values worth carrying, plus print_settings_id naming a stock
+  // profile for Studio to resolve the rest from. Writing all 581 keys would
+  // bake one person's printer and filaments into every download.
+  function projectSettings(s) {
+    // Studio rejected a 14-key config outright -- "invalid config, load
+    // geometry data only" -- and that took model_settings.config with it, so
+    // the plates went too. It wants a complete config, so start from one Studio
+    // itself wrote and override only what the generator controls.
+    var base = (typeof module === 'object' && module.exports)
+      ? require('./bambu_profile.json')
+      : (root.BAMBU_PROFILE || {});
+    var d = {}, k;
+    for (k in base) if (Object.prototype.hasOwnProperty.call(base, k)) d[k] = base[k];
+    d.layer_height = String(s.layerHeight);
+    d.initial_layer_print_height = String(s.layerHeight);
+    d.wall_loops = String(s.wallLoops);
+    d.top_shell_layers = String(s.topLayers);
+    d.bottom_shell_layers = String(s.bottomLayers || 3);
+    d.sparse_infill_density = Math.round(s.infill * 100) + '%';
+    d.sparse_infill_pattern = s.infillPattern || 'gyroid';
+    d.ensure_vertical_shell_thickness = 'enabled';
+    d.from = 'project';
+    d.name = 'project_settings';
+    return JSON.stringify(d);
+  }
+
   // plates: [[{name, tris, at:[x,y], rot}], ...]
-  function bambuProject(plates, bed) {
-    var flat = [], n = 0;
+  //
+  // Studio would not accept a plain core-spec 3MF with inline meshes: it loads
+  // the geometry and throws the config away ("invalid config, load geometry
+  // data only"), taking the plate assignment with it. Its own projects use the
+  // production extension -- each mesh in its own 3D/Objects/object_N.model,
+  // referenced from 3dmodel.model as a component, everything carrying a UUID.
+  // The config loader evidently needs that to correlate object ids, so this
+  // mirrors the structure of a project Studio wrote.
+  var NS = 'unit="millimeter" xml:lang="en-US" ' +
+    'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" ' +
+    'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" ' +
+    'xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" ' +
+    'requiredextensions="p"';
+
+  function uuid(a, b) {
+    function hex(v, n) {
+      var t = (v >>> 0).toString(16);
+      while (t.length < n) t = '0' + t;
+      return t.slice(-n);
+    }
+    return hex(a, 8) + '-' + hex(b, 4) + '-4' + hex(a * 7 + b, 3) + '-8' +
+           hex(a * 13 + b * 3, 3) + '-' + hex(a * 131 + b, 12);
+  }
+
+  function objectFile(o, id) {
+    var w = weld(o.tris), out = [], i;
+    out.push('<?xml version="1.0" encoding="UTF-8"?>\n<model ' + NS + '>\n' +
+      ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n <resources>\n' +
+      '  <object id="' + id + '" p:UUID="' + uuid(id, 1) + '" type="model">\n' +
+      '   <mesh>\n    <vertices>\n');
+    for (i = 0; i < w.verts.length; i += 3)
+      out.push('     <vertex x="' + num(w.verts[i]) + '" y="' +
+               num(w.verts[i + 1]) + '" z="' + num(w.verts[i + 2]) + '"/>\n');
+    out.push('    </vertices>\n    <triangles>\n');
+    for (i = 0; i < w.idx.length; i += 3)
+      out.push('     <triangle v1="' + w.idx[i] + '" v2="' + w.idx[i + 1] +
+               '" v3="' + w.idx[i + 2] + '"/>\n');
+    out.push('    </triangles>\n   </mesh>\n  </object>\n </resources>\n' +
+             ' <build/>\n</model>\n');
+    return out.join('');
+  }
+
+  // Studio only reads the config files if it decides the package is its own,
+  // and bbs_3mf.cpp makes that call on one string: the Application metadata has
+  // to start with "BambuStudio-". Anything else takes the "3mf from other
+  // vendor" path, where model_settings and project_settings are both dropped --
+  // which is exactly the "invalid config, load geometry data only" banner.
+  // So the generator has to sign as Studio here; the real generator name goes
+  // in Title, where it does not change how the file is parsed.
+  function rootModel(objs) {
+    var out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model ' + NS + '>\n' +
+      ' <metadata name="Application">' + BBL_APP + '</metadata>\n' +
+      ' <metadata name="Title">LittleRipper</metadata>\n' +
+      ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n' +
+      ' <resources>\n'];
+    objs.forEach(function (o, n) {
+      var inner = 2 * n + 1, outer = 2 * n + 2;
+      out.push('  <object id="' + outer + '" p:UUID="' + uuid(outer, 2) +
+        '" type="model">\n   <components>\n' +
+        '    <component p:path="/3D/Objects/object_' + (n + 1) + '.model" ' +
+        'objectid="' + inner + '" p:UUID="' + uuid(inner, 3) +
+        '" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>\n' +
+        '   </components>\n  </object>\n');
+    });
+    out.push(' </resources>\n <build p:UUID="' + uuid(9, 9) + '">\n');
+    objs.forEach(function (o, n) {
+      var outer = 2 * n + 2, a = o.at || [0, 0, 0];
+      var m = o.rot ? '0 1 0 -1 0 0 0 0 1' : '1 0 0 0 1 0 0 0 1';
+      out.push('  <item objectid="' + outer + '" p:UUID="' + uuid(outer, 4) +
+        '" transform="' + m + ' ' + num(a[0]) + ' ' + num(a[1]) + ' ' +
+        num(a[2]) + '" printable="1"/>\n');
+    });
+    out.push(' </build>\n</model>\n');
+    return out.join('');
+  }
+
+  function bambuProject(plates, bed, settings) {
+    var flat = [];
     plates.forEach(function (pl, pi) {
       var org = plateOrigin(pi, bed);
       pl.forEach(function (o) {
         flat.push({ name: o.name, tris: o.tris, rot: o.rot,
                     at: [org[0] + o.at[0], org[1] + o.at[1], 0] });
       });
-      n += pl.length;
     });
     var enc = new TextEncoder();
-    return zipDeflated([
+    // model_settings refers to the OUTER component object ids, which is what
+    // the build items use too.
+    var files = [
       { name: '[Content_Types].xml', data: enc.encode(CONTENT_TYPES) },
       { name: '_rels/.rels', data: enc.encode(RELS) },
-      { name: '3D/3dmodel.model', data: enc.encode(modelXml(flat)) },
+      { name: '3D/3dmodel.model', data: enc.encode(rootModel(flat)) },
       { name: 'Metadata/model_settings.config',
         data: enc.encode(modelSettings(plates)) }
-    ]);
+    ];
+    var rels = ['<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'];
+    flat.forEach(function (o, n) {
+      files.push({ name: '3D/Objects/object_' + (n + 1) + '.model',
+                   data: enc.encode(objectFile(o, 2 * n + 1)) });
+      rels.push(' <Relationship Target="/3D/Objects/object_' + (n + 1) +
+        '.model" Id="rel-' + (n + 1) +
+        '" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n');
+    });
+    rels.push('</Relationships>\n');
+    files.push({ name: '3D/_rels/3dmodel.model.rels', data: enc.encode(rels.join('')) });
+    files.push({ name: 'Metadata/slice_info.config', data: enc.encode(SLICE_INFO) });
+    files.push({ name: 'Metadata/cut_information.xml',
+                 data: enc.encode(cutInformation(flat.length)) });
+    if (settings) files.push({ name: 'Metadata/project_settings.config',
+                               data: enc.encode(projectSettings(settings)) });
+    return zipDeflated(files);
   }
 
   var api = { build3mf: build3mf, modelXml: modelXml, pack: pack, weld: weld,
-              bambuProject: bambuProject };
+              bambuProject: bambuProject, projectSettings: projectSettings,
+              _modelSettings: modelSettings, _zip: zipDeflated,
+              _contentTypes: CONTENT_TYPES, _rels: RELS, _modelXml: modelXml };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BikeRamp3MF = api;
 })(this);

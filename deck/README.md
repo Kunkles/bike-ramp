@@ -112,15 +112,27 @@ all the plates are there.
 
 **Download all tiles .zip** still gives individual STLs to arrange by hand.
 
-Plates leave the X1C's 18 x 28 mm front-left exclusion clear, and by default
-also reserve the 35 mm purge / flow-calibration square. Turn **Purge area** off
-in the viewport if you are printing one colour and skipping calibration -- it
-costs about one extra plate on a deck build.
+Plates leave two areas clear. The X1C keeps an 18 x 28 mm patch at the
+front-left corner for the nozzle wipe, and flow dynamics calibration draws a
+strip across the whole front edge -- X 18..240 at Y 1..12, read off the
+printer's own start gcode, reserved 14 mm deep. Turn **Purge area** off in the
+viewport if you are skipping calibration.
 
-None of them carry print settings, so set walls / top layers / infill yourself
-the first time. For a deck build nothing you print is a riding surface, so a
-coarse layer height costs you nothing: 0.28 mm rather than 0.12 roughly halves
-the time.
+The prime tower is reserved **only when the plate changes filament**, which
+here means AMS mode with decals on. It is 35 mm at the back of the bed, and
+reserving it caps the usable depth at 191.6 mm -- so a full-width 330 mm ramp
+and multicolour will not go on one plate. The download says so rather than
+quietly overlapping the tower.
+
+Parts are then centred: the stack of rows on the plate, and each row on the
+others. Prints are more consistent nearer the middle of the bed, and a tighter
+cluster is less travel.
+
+**The Bambu project carries your print settings** -- layer height, walls, top
+layers, infill and pattern, as set in the generator. The plain per-plate 3MFs do
+not; set those yourself. For a deck build nothing you print is a riding surface,
+so a coarse layer height costs you nothing: 0.28 mm rather than 0.12 roughly
+halves the time.
 
 ## Known limits
 
@@ -132,11 +144,14 @@ the time.
 - **No ground spikes.** On grass, stake the thresholds.
 - Generated from `webapp/deck.js`; the solid path has an OpenSCAD cross-check
   and this does not.
-- The per-plate 3MF is confirmed: Bambu Studio opened it, kept the object names,
-  and saved back all 52,956 triangles unchanged. The **single-file project** is
-  newer and has not been through Studio yet -- the plate schema came from a
-  project Studio saved, but the plate grid stride (bed + 57 mm) is the one
-  measured constant in it.
+- Both 3MF paths are confirmed in Bambu Studio: object names kept, all 52,956
+  triangles saved back unchanged, plates and print settings loaded.
+- Studio reads a project's config **only if it thinks Studio wrote it**. In
+  `bbs_3mf.cpp` that decision is one string -- the `Application` metadata has to
+  start with `BambuStudio-`, or the file takes the "3mf from other vendor" path
+  and both `model_settings.config` and `project_settings.config` are silently
+  dropped. So the generator signs as Studio there and records itself in `Title`
+  instead. Change that string and plates and settings both stop loading.
 - **The module joint is untested in plastic.** It resists the modules sliding
   apart and keeps them level, but nothing stops a determined lift. If it works
   loose in use, a strap or a stake through the end thresholds will hold it.

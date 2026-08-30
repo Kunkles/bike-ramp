@@ -377,7 +377,7 @@ input[type=range]::-moz-range-thumb {
         <button class="chip" type="button" data-mode="exploded" aria-pressed="false">Exploded</button>
         <button class="chip" type="button" data-mode="underside" aria-pressed="false">Underside</button>
         <button class="chip" type="button" id="bike-toggle" aria-pressed="true">Bike</button>
-        <button class="chip" type="button" id="tower-toggle" aria-pressed="true" title="Keep the purge / flow-calibration square clear on every plate">Purge area</button>
+        <button class="chip" type="button" id="tower-toggle" aria-pressed="true" title="Keep the prime tower square and the front-edge flow-calibration strip clear on every plate">Purge area</button>
       </div>
       <div class="vp-br">drag to orbit &middot; scroll to zoom<br>floor grid 100 mm</div>
     </div>
@@ -2216,6 +2216,7 @@ input[type=range]::-moz-range-thumb {
   else root.BikeRampDeck = api;
 })(this);
 </script>
+<script>window.BAMBU_PROFILE = {"accel_to_decel_enable":"0","accel_to_decel_factor":"50%","activate_air_filtration":["1","0","0"],"additional_cooling_fan_speed":["0","70","70"],"additional_fan_full_speed_layer":["0","0","0"],"alternate_extra_wall":"0","ams_filament_load_time_ams":"0","ams_filament_load_time_ams_lite":"0","ams_filament_load_time_n3f_s":"0","ams_filament_unload_time_ams":"0","ams_filament_unload_time_ams_lite":"0","ams_filament_unload_time_n3f_s":"0","apply_scarf_seam_on_circles":"1","auxiliary_fan":"1","avoid_crossing_wall_includes_support":"0","bed_custom_model":"","bed_custom_texture":"","bed_exclude_area":["0x0","18x0","18x28","0x28"],"bed_heat_soak_area":[],"bed_temperature_formula":"by_first_filament","before_layer_change_gcode":"","best_object_pos":"0.5,0.5","bottom_color_penetration_layers":"3","bottom_shell_layers":"3","bottom_shell_thickness":"0","bottom_surface_density":"100%","bottom_surface_pattern":"monotonic","bridge_angle":"0","bridge_flow":"1","bridge_no_support":"0","bridge_speed":["50","50"],"brim_object_gap":"0.1","brim_type":"auto_brim","brim_width":"5","chamber_temperatures":["0","0","0"],"change_filament_gcode":";=X1 20251031=\nM620 S[next_extruder]A\nM204 S9000\nG1 Z{max_layer_z + 3.0} F1200\n\nG1 X70 F21000\nG1 Y245\nG1 Y265 F3000\nM400\nM106 P1 S0\nM106 P2 S0\n{if old_filament_temp > 142 && next_extruder < 255}\nM104 S[old_filament_temp]\n{endif}\n{if long_retractions_when_cut[previous_extruder]}\nM620.11 S1 I[previous_extruder] E-{retraction_distances_when_cut[previous_extruder]} F{flush_volumetric_speeds[previous_extruder]/2.4053*60}\n{else}\nM620.11 S0\n{endif}\nM400\nG1 X90 F3000\nG1 Y255 F4000\nG1 X100 F5000\nG1 X120 F15000\nG1 X20 Y50 F21000\nG1 Y-3\n{if toolchange_count == 2}\n; get travel path for change filament\nM620.1 X[travel_point_1_x] Y[travel_point_1_y] F21000 P0\nM620.1 X[travel_point_2_x] Y[travel_point_2_y] F21000 P1\nM620.1 X[travel_point_3_x] Y[travel_point_3_y] F21000 P2\n{endif}\nM620.1 E F{flush_volumetric_speeds[previous_extruder]/2.4053*60} T{flush_temperatures[previous_extruder]}\nT[next_extruder]\nM620.1 E F{flush_volumetric_speeds[next_extruder]/2.4053*60} T{flush_temperatures[next_extruder]}\n\n{if next_extruder < 255}\n{if long_retractions_when_cut[previous_extruder]}\nM620.11 S1 I[previous_extruder] E{retraction_distances_when_cut[previous_extruder]} F{flush_volumetric_speeds[previous_extruder]/2.4053*60}\nM628 S1\nG92 E0\nG1 E{retraction_distances_when_cut[previous_extruder]} F{flush_volumetric_speeds[previous_extruder]/2.4053*60}\nM400\nM629 S1\n{else}\nM620.11 S0\n{endif}\nG92 E0\n{if flush_length_1 > 1}\nM83\n; FLUSH_START\n; always use highest temperature to flush\nM400\n{if filament_type[next_extruder] == \"PETG\"}\nM109 S260\n{elsif filament_type[next_extruder] == \"PVA\"}\nM109 S210\n{else}\nM109 S{flush_temperatures[next_extruder]}\n{endif}\n{if flush_length_1 > 23.7}\nG1 E23.7 F{flush_volumetric_speeds[previous_extruder]/2.4053*60} ; do not need pulsatile flushing for start part\nG1 E{(flush_length_1 - 23.7) * 0.02} F50\nG1 E{(flush_length_1 - 23.7) * 0.23} F{flush_volumetric_speeds[previous_extruder]/2.4053*60}\nG1 E{(flush_length_1 - 23.7) * 0.02} F50\nG1 E{(flush_length_1 - 23.7) * 0.23} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{(flush_length_1 - 23.7) * 0.02} F50\nG1 E{(flush_length_1 - 23.7) * 0.23} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{(flush_length_1 - 23.7) * 0.02} F50\nG1 E{(flush_length_1 - 23.7) * 0.23} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\n{else}\nG1 E{flush_length_1} F{flush_volumetric_speeds[previous_extruder]/2.4053*60}\n{endif}\n; FLUSH_END\nG1 E-[old_retract_length_toolchange] F1800\nG1 E[old_retract_length_toolchange] F300\n{endif}\n\n{if flush_length_2 > 1}\n\nG91\nG1 X3 F12000; move aside to extrude\nG90\nM83\n\n; FLUSH_START\nG1 E{flush_length_2 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_2 * 0.02} F50\nG1 E{flush_length_2 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_2 * 0.02} F50\nG1 E{flush_length_2 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_2 * 0.02} F50\nG1 E{flush_length_2 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_2 * 0.02} F50\nG1 E{flush_length_2 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_2 * 0.02} F50\n; FLUSH_END\nG1 E-[new_retract_length_toolchange] F1800\nG1 E[new_retract_length_toolchange] F300\n{endif}\n\n{if flush_length_3 > 1}\n\nG91\nG1 X3 F12000; move aside to extrude\nG90\nM83\n\n; FLUSH_START\nG1 E{flush_length_3 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_3 * 0.02} F50\nG1 E{flush_length_3 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_3 * 0.02} F50\nG1 E{flush_length_3 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_3 * 0.02} F50\nG1 E{flush_length_3 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_3 * 0.02} F50\nG1 E{flush_length_3 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_3 * 0.02} F50\n; FLUSH_END\nG1 E-[new_retract_length_toolchange] F1800\nG1 E[new_retract_length_toolchange] F300\n{endif}\n\n{if flush_length_4 > 1}\n\nG91\nG1 X3 F12000; move aside to extrude\nG90\nM83\n\n; FLUSH_START\nG1 E{flush_length_4 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_4 * 0.02} F50\nG1 E{flush_length_4 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_4 * 0.02} F50\nG1 E{flush_length_4 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_4 * 0.02} F50\nG1 E{flush_length_4 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_4 * 0.02} F50\nG1 E{flush_length_4 * 0.18} F{flush_volumetric_speeds[next_extruder]/2.4053*60}\nG1 E{flush_length_4 * 0.02} F50\n; FLUSH_END\n{endif}\n; FLUSH_START\nM400\nM109 S[new_filament_temp]\nG1 E2 F{flush_volumetric_speeds[next_extruder]/2.4053*60} ;Compensate for filament spillage during waiting temperature\n; FLUSH_END\nM400\nG92 E0\nG1 E-[new_retract_length_toolchange] F1800\nM106 P1 S255\nM400 S3\n\nG1 X70 F5000\nG1 X90 F3000\nG1 Y255 F4000\nG1 X105 F5000\nG1 Y265 F5000\nG1 X70 F10000\nG1 X100 F5000\nG1 X70 F10000\nG1 X100 F5000\n\nG1 X70 F10000\nG1 X80 F15000\nG1 X60\nG1 X80\nG1 X60\nG1 X80 ; shake to put down garbage\nG1 X100 F5000\nG1 X165 F15000; wipe and shake\nG1 Y256 ; move Y to aside, prevent collision\nM400\nG1 Z{max_layer_z + 3.0} F3000\n{if layer_z <= (initial_layer_print_height + 0.001)}\nM204 S[initial_layer_acceleration]\n{else}\nM204 S[default_acceleration]\n{endif}\n{else}\nG1 X[x_after_toolchange] Y[y_after_toolchange] Z[z_after_toolchange] F12000\n{endif}\nM621 S[next_extruder]A\n","circle_compensation_manual_offset":"0","circle_compensation_speed":["200","200","200"],"close_additional_fan_first_x_layers":["3","1","1"],"close_fan_the_first_x_layers":["3","1","1"],"complete_print_exhaust_fan_speed":["70","70","70"],"cool_plate_temp":["0","35","35"],"cool_plate_temp_initial_layer":["0","35","35"],"cooling_filter_enabled":"0","cooling_perimeter_transition_distance":["10","10","10"],"cooling_slowdown_logic":["uniform_cooling","uniform_cooling","uniform_cooling"],"counter_coef_1":["0","0","0"],"counter_coef_2":["0.008","0.008","0.008"],"counter_coef_3":["-0.041","-0.041","-0.041"],"counter_limit_max":["0.033","0.033","0.033"],"counter_limit_min":["-0.035","-0.035","-0.035"],"counterbore_hole_bridging":"none","curr_bed_type":"Textured PEI Plate","default_acceleration":["10000","10000"],"default_ams_type":"-1","default_filament_colour":["","",""],"default_filament_profile":["Bambu PLA Basic @BBL X1C"],"default_jerk":"0","default_nozzle_volume_type":["Standard"],"default_print_profile":"0.20mm Standard @BBL X1C","deretraction_speed":["30","30"],"detect_floating_vertical_shell":"1","detect_narrow_internal_solid_infill":"1","detect_overhang_wall":"1","detect_thin_wall":"0","diameter_limit":["50","50","50"],"different_settings_to_system":["enable_support;sparse_infill_pattern;top_shell_layers","","","",""],"draft_shield":"disabled","during_print_exhaust_fan_speed":["70","70","70"],"elefant_foot_compensation":"0.15","embedding_wall_into_infill":"0","enable_arc_fitting":"1","enable_circle_compensation":"0","enable_filament_dynamic_map":"0","enable_height_slowdown":["0","0"],"enable_long_retraction_when_cut":"2","enable_mixed_color_sublayer":"0","enable_order_independent_overlap_carving":"0","enable_overhang_bridge_fan":["1","1","1"],"enable_overhang_speed":["1","1"],"enable_pre_heating":"0","enable_pressure_advance":["0","0","0"],"enable_prime_tower":"1","enable_support":"1","enable_support_ironing":"0","enable_tower_interface_features":"0","enable_wrapping_detection":"0","enforce_support_layers":"0","eng_plate_temp":["90","0","0"],"eng_plate_temp_initial_layer":["90","0","0"],"ensure_vertical_shell_thickness":"enabled","exclude_object":"1","extruder_ams_count":["1#0|4#0","1#0|4#0"],"extruder_clearance_dist_to_rod":"33","extruder_clearance_height_to_lid":"90","extruder_clearance_height_to_rod":"34","extruder_clearance_max_radius":"68","extruder_colour":["#018001"],"extruder_max_nozzle_count":["1"],"extruder_nozzle_stats":["Standard#1"],"extruder_nozzle_stats_new":["Standard#1"],"extruder_offset":["0x2"],"extruder_printable_area":[],"extruder_printable_height":[],"extruder_type":["Direct Drive"],"extruder_variant_list":["Direct Drive Standard,Direct Drive High Flow"],"fan_cooling_layer_time":["30","100","100"],"fan_direction":"left","fan_max_speed":["60","100","100"],"fan_min_speed":["10","100","100"],"farthest_point_timelapse":"1","filament_adaptive_volumetric_speed":["0","0","0","0","0","0"],"filament_adhesiveness_category":["200","100","100"],"filament_bridge_speed":["25","25","25","25","25","25"],"filament_change_length":["10","5","10"],"filament_change_length_nc":["10","10","10"],"filament_colour":["#F72323","#FFFF00","#FFFFFF"],"filament_colour_type":["0","1","0"],"filament_cooling_before_tower":["0","0","0","0","0","0"],"filament_cost":["19.99","19.99","19.99"],"filament_density":["1.04","1.26","1.32"],"filament_deretraction_speed":["nil","40","nil","nil","nil","40"],"filament_dev_ams_drying_ams_limitations":["1","1","0","1","0"],"filament_dev_ams_drying_heat_distortion_temperature":["90","45","45"],"filament_dev_ams_drying_temperature":["65","80","65","75","45","45","45","45","45","45","45","45"],"filament_dev_ams_drying_time":["12","8","12","8","12","12","12","12","12","12","12","12"],"filament_dev_chamber_drying_bed_temperature":["90","70","70"],"filament_dev_chamber_drying_time":["12","12","12"],"filament_dev_drying_cooling_temperature":["75","45","45"],"filament_dev_drying_softening_temperature":["80","50","50"],"filament_diameter":["1.75","1.75","1.75"],"filament_enable_overhang_speed":["1","1","1","1","1","1"],"filament_end_gcode":["; filament end gcode \n\n","; filament end gcode \n\n","; filament end gcode \n\n"],"filament_extruder_compatibility":["0","0","0"],"filament_extruder_variant":["Direct Drive Standard","Direct Drive High Flow","Direct Drive Standard","Direct Drive High Flow","Direct Drive Standard","Direct Drive High Flow"],"filament_flow_ratio":["0.95","0.95","0.98","0.98","0.98","0.985"],"filament_flush_temp":["0","0","0","0","0","0"],"filament_flush_temp_fast":["0","0","0","0","0","0"],"filament_flush_volumetric_speed":["0","0","0","0","0","0"],"filament_ids":["GFB00","GFA00","GFA01"],"filament_is_mixed":["0","0","0"],"filament_is_support":["0","0","0"],"filament_long_retractions_when_cut":["1","nil","1","1","1","1"],"filament_map":["1","1","1"],"filament_map_mode":"Auto For Flush","filament_max_volumetric_speed":["16","25","21","29","22","29"],"filament_metal_stickiness":["None","None","None"],"filament_minimal_purge_on_wipe_tower":["15","15","15"],"filament_mixed_components":["","",""],"filament_mixed_gradient":["0","0","0"],"filament_mixed_gradient_curve":["","",""],"filament_mixed_gradient_per_part":["0","0","0"],"filament_mixed_gradient_range":["","",""],"filament_mixed_sublayer_ratios":["","",""],"filament_multi_colour":["#F72323","#FFFF00","#FFFFFF"],"filament_notes":"","filament_nozzle_map":["0","0","0"],"filament_overhang_1_4_speed":["0","0","0","0","0","0"],"filament_overhang_2_4_speed":["50","50","50","50","50","50"],"filament_overhang_3_4_speed":["30","30","30","30","30","30"],"filament_overhang_4_4_speed":["10","10","10","10","10","10"],"filament_overhang_totally_speed":["10","10","10","10","10","10"],"filament_pre_cooling_temperature":["0","0","0","0","0","0"],"filament_pre_cooling_temperature_nc":["0","0","0","0","0","0"],"filament_preheat_temperature_delta":["10","10","10","10","10","10"],"filament_prime_volume":["45","30","45"],"filament_prime_volume_nc":["60","60","60"],"filament_printable":["3","3","3"],"filament_ramming_travel_time":["0","0","0","0","0","0"],"filament_ramming_travel_time_nc":["0","0","0","0","0","0"],"filament_ramming_volumetric_speed":["-1","-1","-1","-1","-1","-1"],"filament_ramming_volumetric_speed_nc":["-1","-1","-1","-1","-1","-1"],"filament_retract_before_wipe":["nil","nil","nil","nil","nil","nil"],"filament_retract_length_nc":["14","14","14","14","14","14"],"filament_retract_restart_extra":["nil","nil","nil","nil","nil","nil"],"filament_retract_when_changing_layer":["nil","nil","nil","nil","nil","nil"],"filament_retraction_distances_when_cut":["18","nil","18","18","18","18"],"filament_retraction_length":["0.4","0.4","nil","0.4","nil","0.4"],"filament_retraction_minimum_travel":["nil","nil","nil","nil","nil","nil"],"filament_retraction_speed":["nil","40","nil","nil","nil","40"],"filament_scarf_gap":["0%","0%","0%"],"filament_scarf_height":["10%","10%","5%"],"filament_scarf_length":["10","10","10"],"filament_scarf_seam_type":["none","none","none"],"filament_self_index":["1","1","2","2","3","3"],"filament_settings_id":["Bambu ABS @BBL X1C","Bambu PLA Basic @BBL X1C","Bambu PLA Matte @BBL X1C"],"filament_shrink":["100%","100%","100%"],"filament_soluble":["0","0","0"],"filament_start_gcode":["; Filament gcode\n{if activate_air_filtration[current_extruder] && support_air_filtration}\nM106 P3 S{during_print_exhaust_fan_speed_num[current_extruder]} \n{endif}","; filament start gcode\n{if  (bed_temperature[current_extruder] >55)||(bed_temperature_initial_layer[current_extruder] >55)}M106 P3 S200\n{elsif(bed_temperature[current_extruder] >50)||(bed_temperature_initial_layer[current_extruder] >50)}M106 P3 S150\n{elsif(bed_temperature[current_extruder] >45)||(bed_temperature_initial_layer[current_extruder] >45)}M106 P3 S50\n{endif}\nM142 P1 R35 S40\n{if activate_air_filtration[current_extruder] && support_air_filtration}\nM106 P3 S{during_print_exhaust_fan_speed_num[current_extruder]} \n{endif}","; filament start gcode\n{if  (bed_temperature[current_extruder] >55)||(bed_temperature_initial_layer[current_extruder] >55)}M106 P3 S200\n{elsif(bed_temperature[current_extruder] >50)||(bed_temperature_initial_layer[current_extruder] >50)}M106 P3 S150\n{elsif(bed_temperature[current_extruder] >45)||(bed_temperature_initial_layer[current_extruder] >45)}M106 P3 S50\n{endif}\nM142 P1 R35 S40\n{if activate_air_filtration[current_extruder] && support_air_filtration}\nM106 P3 S{during_print_exhaust_fan_speed_num[current_extruder]} \n{endif}"],"filament_tower_interface_pre_extrusion_dist":["10","10","10"],"filament_tower_interface_pre_extrusion_length":["0","0","0"],"filament_tower_interface_print_temp":["-1","-1","-1"],"filament_tower_interface_purge_volume":["20","20","20"],"filament_tower_ironing_area":["4","4","4"],"filament_type":["ABS","PLA","PLA"],"filament_velocity_adaptation_factor":["1","1","1"],"filament_vendor":["Bambu Lab","Bambu Lab","Bambu Lab"],"filament_volume_map":["0","0","0"],"filament_wipe":["nil","nil","nil","nil","nil","nil"],"filament_wipe_distance":["nil","nil","nil","nil","nil","nil"],"filament_z_hop":["nil","0.6","nil","0.6","nil","0.6"],"filament_z_hop_types":["nil","nil","nil","nil","nil","nil"],"filename_format":"{input_filename_base}_{filament_type[0]}_{print_time}.gcode","fill_multiline":"1","filter_out_gap_fill":"0","first_layer_print_sequence":["0"],"first_x_layer_fan_speed":["0","0","0"],"first_x_layer_part_fan_speed":["0","0","0"],"flush_into_infill":"0","flush_into_objects":"0","flush_into_support":"1","flush_multiplier":["1"],"flush_multiplier_fast":["1.2"],"flush_volumes_matrix":["0","552","583","298","0","370","282","297","0"],"flush_volumes_vector":["140","140","140","140","140","140"],"from":"project","full_fan_speed_layer":["0","0","0"],"fuzzy_skin":"none","fuzzy_skin_first_layer":"0","fuzzy_skin_mode":"displacement","fuzzy_skin_noise_type":"classic","fuzzy_skin_octaves":"4","fuzzy_skin_persistence":"0.5","fuzzy_skin_point_distance":"0.8","fuzzy_skin_scale":"1","fuzzy_skin_thickness":"0.3","gap_infill_speed":["250","250"],"gcode_add_line_number":"0","gcode_flavor":"marlin","grab_length":["0"],"group_algo_with_time":"0","has_filament_switcher":"0","has_scarf_joint_seam":"0","head_wrap_detect_zone":[],"hole_coef_1":["0","0","0"],"hole_coef_2":["-0.008","-0.008","-0.008"],"hole_coef_3":["0.23415","0.23415","0.23415"],"hole_limit_max":["0.22","0.22","0.22"],"hole_limit_min":["0.088","0.088","0.088"],"host_type":"octoprint","hot_plate_temp":["90","55","55"],"hot_plate_temp_initial_layer":["90","55","55"],"hotend_cooling_rate":["2","2"],"hotend_heating_rate":["2","2"],"impact_strength_z":["7.4","13.8","6.6"],"independent_support_layer_height":"1","infill_combination":"0","infill_direction":"45","infill_instead_top_bottom_surfaces":"0","infill_jerk":"9","infill_lock_depth":"1","infill_rotate_step":"0","infill_shift_step":"0.4","infill_wall_overlap":"15%","initial_layer_acceleration":["500","500"],"initial_layer_flow_ratio":"1","initial_layer_infill_speed":["105","105"],"initial_layer_jerk":"9","initial_layer_line_width":"0.5","initial_layer_print_height":"0.2","initial_layer_speed":["50","50"],"initial_layer_travel_acceleration":["6000","6000"],"inner_wall_acceleration":["0","0"],"inner_wall_jerk":"9","inner_wall_line_width":"0.45","inner_wall_speed":["300","300"],"interface_shells":"0","interlocking_beam":"0","interlocking_beam_layer_count":"2","interlocking_beam_width":"0.8","interlocking_boundary_avoidance":"2","interlocking_depth":"2","interlocking_orientation":"22.5","internal_bridge_support_thickness":"0.8","internal_solid_infill_line_width":"0.42","internal_solid_infill_pattern":"zig-zag","internal_solid_infill_speed":["250","250"],"ironing_direction":"45","ironing_fan_speed":["-1","-1","-1"],"ironing_flow":"10%","ironing_inset":"0.21","ironing_pattern":"zig-zag","ironing_spacing":"0.15","ironing_speed":"30","ironing_type":"no ironing","is_infill_first":"0","layer_change_gcode":"; layer num/total_layer_count: {layer_num+1}/[total_layer_count]\n; update layer progress\nM73 L{layer_num+1}\nM991 S0 P{layer_num} ;notify layer change","layer_height":"0.2","line_width":"0.42","locked_skeleton_infill_pattern":"zigzag","locked_skin_infill_pattern":"crosszag","long_retractions_when_cut":["0","0"],"long_retractions_when_ec":["0","0","0","0","0","0"],"machine_bed_mass_Y":"0","machine_end_gcode":";===== date: 20240528 =====================\nM400 ; wait for buffer to clear\nG92 E0 ; zero the extruder\nG1 E-0.8 F1800 ; retract\nG1 Z{max_layer_z + 0.5} F900 ; lower z a little\nG1 X65 Y245 F12000 ; move to safe pos\nG1 Y265 F3000\n\nG1 X65 Y245 F12000\nG1 Y265 F3000\nM140 S0 ; turn off bed\nM106 S0 ; turn off fan\nM106 P2 S0 ; turn off remote part cooling fan\nM106 P3 S0 ; turn off chamber cooling fan\n\nG1 X100 F12000 ; wipe\n; pull back filament to AMS\nM620 S255\nG1 X20 Y50 F12000\nG1 Y-3\nT255\nG1 X65 F12000\nG1 Y265\nG1 X100 F12000 ; wipe\nM621 S255\nM104 S0 ; turn off hotend\n\nM622.1 S1 ; for prev firware, default turned on\nM1002 judge_flag timelapse_record_flag\nM622 J1\n    M400 ; wait all motion done\n    M991 S0 P-1 ;end smooth timelapse at safe pos\n    M400 S3 ;wait for last picture to be taken\nM623; end of \"timelapse_record_flag\"\n\nM400 ; wait all motion done\nM17 S\nM17 Z0.4 ; lower z motor current to reduce impact if there is something in the bottom\n{if (max_layer_z + 100.0) < 250}\n    G1 Z{max_layer_z + 100.0} F600\n    G1 Z{max_layer_z +98.0}\n{else}\n    G1 Z250 F600\n    G1 Z248\n{endif}\nM400 P100\nM17 R ; restore z current\n\nM220 S100  ; Reset feedrate magnitude\nM201.2 K1.0 ; Reset acc magnitude\nM73.2   R1.0 ;Reset left time magnitude\nM1002 set_gcode_claim_speed_level : 0\n;=====printer finish  sound=========\nM17\nM400 S1\nM1006 S1\nM1006 A0 B20 L100 C37 D20 M40 E42 F20 N60\nM1006 A0 B10 L100 C44 D10 M60 E44 F10 N60\nM1006 A0 B10 L100 C46 D10 M80 E46 F10 N80\nM1006 A44 B20 L100 C39 D20 M60 E48 F20 N60\nM1006 A0 B10 L100 C44 D10 M60 E44 F10 N60\nM1006 A0 B10 L100 C0 D10 M60 E0 F10 N60\nM1006 A0 B10 L100 C39 D10 M60 E39 F10 N60\nM1006 A0 B10 L100 C0 D10 M60 E0 F10 N60\nM1006 A0 B10 L100 C44 D10 M60 E44 F10 N60\nM1006 A0 B10 L100 C0 D10 M60 E0 F10 N60\nM1006 A0 B10 L100 C39 D10 M60 E39 F10 N60\nM1006 A0 B10 L100 C0 D10 M60 E0 F10 N60\nM1006 A0 B10 L100 C48 D10 M60 E44 F10 N100\nM1006 A0 B10 L100 C0 D10 M60 E0 F10  N100\nM1006 A49 B20 L100 C44 D20 M100 E41 F20 N100\nM1006 A0 B20 L100 C0 D20 M60 E0 F20 N100\nM1006 A0 B20 L100 C37 D20 M30 E37 F20 N60\nM1006 W\n\nM17 X0.8 Y0.8 Z0.5 ; lower motor current to 45% power\nM960 S5 P0 ; turn off logo lamp\n","machine_hotend_change_time":"0","machine_load_filament_time":"29","machine_max_acceleration_e":["5000","5000","5000","5000"],"machine_max_acceleration_extruding":["20000","20000","20000","20000"],"machine_max_acceleration_retracting":["5000","5000","5000","5000"],"machine_max_acceleration_travel":["9000","9000","9000","9000"],"machine_max_acceleration_x":["20000","20000","20000","20000"],"machine_max_acceleration_y":["20000","20000","20000","20000"],"machine_max_acceleration_z":["500","500","500","500"],"machine_max_force_Y":"0","machine_max_jerk_e":["2.5","2.5","2.5","2.5"],"machine_max_jerk_x":["9","9","9","9"],"machine_max_jerk_y":["9","9","9","9"],"machine_max_jerk_z":["3","3","3","3"],"machine_max_printed_mass":"0","machine_max_speed_e":["30","30","30","30"],"machine_max_speed_x":["500","500","500","500"],"machine_max_speed_y":["500","500","500","500"],"machine_max_speed_z":["20","20","20","20"],"machine_min_extruding_rate":["0"],"machine_min_travel_rate":["0"],"machine_pause_gcode":"M400 U1","machine_prepare_compensation_time":"260","machine_start_gcode":";===== machine: X1-0.4 ====================\n;===== date: 20251031 ==================\n;===== start printer sound ================\nM17\nM400 S1\nM1006 S1\nM1006 A0 B10 L100 C37 D10 M60 E37 F10 N60\nM1006 A0 B10 L100 C41 D10 M60 E41 F10 N60\nM1006 A0 B10 L100 C44 D10 M60 E44 F10 N60\nM1006 A0 B10 L100 C0 D10 M60 E0 F10 N60\nM1006 A46 B10 L100 C43 D10 M70 E39 F10 N100\nM1006 A0 B10 L100 C0 D10 M60 E0 F10 N100\nM1006 A43 B10 L100 C0 D10 M60 E39 F10 N100\nM1006 A0 B10 L100 C0 D10 M60 E0 F10 N100\nM1006 A41 B10 L100 C0 D10 M100 E41 F10 N100\nM1006 A44 B10 L100 C0 D10 M100 E44 F10 N100\nM1006 A49 B10 L100 C0 D10 M100 E49 F10 N100\nM1006 A0 B10 L100 C0 D10 M100 E0 F10 N100\nM1006 A48 B10 L100 C44 D10 M60 E39 F10 N100\nM1006 A0 B10 L100 C0 D10 M60 E0 F10 N100\nM1006 A44 B10 L100 C0 D10 M90 E39 F10 N100\nM1006 A0 B10 L100 C0 D10 M60 E0 F10 N100\nM1006 A46 B10 L100 C43 D10 M60 E39 F10 N100\nM1006 W\n;===== turn on the HB fan =================\nM104 S75 ;set extruder temp to turn on the HB fan and prevent filament oozing from nozzle\n;===== reset machine status =================\nM290 X40 Y40 Z2.6666666\nG91\nM17 Z0.4 ; lower the z-motor current\nG380 S2 Z30 F300 ; G380 is same as G38; lower the hotbed , to prevent the nozzle is below the hotbed\nG380 S2 Z-25 F300 ;\nG1 Z5 F300;\nG90\nM17 X1.2 Y1.2 Z0.75 ; reset motor current to default\nM960 S5 P1 ; turn on logo lamp\nG90\nM220 S100 ;Reset Feedrate\nM221 S100 ;Reset Flowrate\nM73.2   R1.0 ;Reset left time magnitude\nM1002 set_gcode_claim_speed_level : 5\nM221 X0 Y0 Z0 ; turn off soft endstop to prevent protential logic problem\nG29.1 Z{+0.0} ; clear z-trim value first\nM204 S10000 ; init ACC set to 10m/s^2\n\n;===== heatbed preheat ====================\nM1002 gcode_claim_action:54\nM140 S[bed_temperature_initial_layer_single] ;set bed temp\nM190 S[bed_temperature_initial_layer_single] ;wait for bed temp\n\n{if scan_first_layer}\n;=========register first layer scan=====\nM977 S1 P60\n{endif}\n\n;=============turn on fans to prevent PLA jamming=================\n{if filament_type[initial_no_support_extruder]==\"PLA\"}\n    {if (bed_temperature[initial_no_support_extruder] >45)||(bed_temperature_initial_layer[initial_no_support_extruder] >45)}\n    M106 P3 S180\n    {endif};Prevent PLA from jamming\n    M142 P1 R35 S40\n{endif}\nM106 P2 S100 ; turn on big fan ,to cool down toolhead\n\n;===== prepare print temperature and material ==========\nM104 S[nozzle_temperature_initial_layer] ;set extruder temp\nG91\nG0 Z10 F1200\nG90\nG28 X\nM975 S1 ; turn on\nG1 X60 F12000\nG1 Y245\nG1 Y265 F3000\nM620 M\nM620 S[initial_no_support_extruder]A   ; switch material if AMS exist\n    M109 S[nozzle_temperature_initial_layer]\n    G1 X120 F12000\n\n    G1 X20 Y50 F12000\n    G1 Y-3\n    T[initial_no_support_extruder]\n    G1 X54 F12000\n    G1 Y265\n    M400\nM621 S[initial_no_support_extruder]A\nM620.1 E F{flush_volumetric_speeds[initial_no_support_extruder]/2.4053*60} T{flush_temperatures[initial_no_support_extruder]}\n\nM412 S1 ; ===turn on filament runout detection===\n\nM109 S250 ;set nozzle to common flush temp\nM106 P1 S0\nG92 E0\nG1 E50 F200\nM400\nM104 S[nozzle_temperature_initial_layer]\nG92 E0\nG1 E50 F200\nM400\nM106 P1 S255\nG92 E0\nG1 E5 F300\nM109 S{nozzle_temperature_initial_layer[initial_no_support_extruder]-20} ; drop nozzle temp, make filament shink a bit\nG92 E0\nG1 E-0.5 F300\n\nG1 X70 F9000\nG1 X76 F15000\nG1 X65 F15000\nG1 X76 F15000\nG1 X65 F15000; shake to put down garbage\nG1 X80 F6000\nG1 X95 F15000\nG1 X80 F15000\nG1 X165 F15000; wipe and shake\nM400\nM106 P1 S0\n;===== prepare print temperature and material end =====\n\n\n;===== wipe nozzle ===============================\nM1002 gcode_claim_action : 14\nM975 S1\nM106 S255\nG1 X65 Y230 F18000\nG1 Y264 F6000\nM109 S{nozzle_temperature_initial_layer[initial_no_support_extruder]-20}\nG1 X100 F18000 ; first wipe mouth\n\nG0 X135 Y253 F20000  ; move to exposed steel surface edge\nG28 Z P0 T300; home z with low precision,permit 300deg temperature\nG29.2 S0 ; turn off ABL\nG0 Z5 F20000\n\nG1 X60 Y265\nG92 E0\nG1 E-0.5 F300 ; retrack more\nG1 X100 F5000; second wipe mouth\nG1 X70 F15000\nG1 X100 F5000\nG1 X70 F15000\nG1 X100 F5000\nG1 X70 F15000\nG1 X100 F5000\nG1 X70 F15000\nG1 X90 F5000\nG0 X128 Y261 Z-1.5 F20000  ; move to exposed steel surface and stop the nozzle\nM104 S140 ; set temp down to heatbed acceptable\nM106 S255 ; turn on fan (G28 has turn off fan)\n\nM221 S; push soft endstop status\nM221 Z0 ;turn off Z axis endstop\nG0 Z0.5 F20000\nG0 X125 Y259.5 Z-1.01\nG0 X131 F211\nG0 X124\nG0 Z0.5 F20000\nG0 X125 Y262.5\nG0 Z-1.01\nG0 X131 F211\nG0 X124\nG0 Z0.5 F20000\nG0 X125 Y260.0\nG0 Z-1.01\nG0 X131 F211\nG0 X124\nG0 Z0.5 F20000\nG0 X125 Y262.0\nG0 Z-1.01\nG0 X131 F211\nG0 X124\nG0 Z0.5 F20000\nG0 X125 Y260.5\nG0 Z-1.01\nG0 X131 F211\nG0 X124\nG0 Z0.5 F20000\nG0 X125 Y261.5\nG0 Z-1.01\nG0 X131 F211\nG0 X124\nG0 Z0.5 F20000\nG0 X125 Y261.0\nG0 Z-1.01\nG0 X131 F211\nG0 X124\nG0 X128\nG2 I0.5 J0 F300\nG2 I0.5 J0 F300\nG2 I0.5 J0 F300\nG2 I0.5 J0 F300\n\nM109 S140 ; wait nozzle temp down to heatbed acceptable\nG2 I0.5 J0 F3000\nG2 I0.5 J0 F3000\nG2 I0.5 J0 F3000\nG2 I0.5 J0 F3000\n\nM221 R; pop softend status\nG1 Z10 F1200\nM400\nG1 Z10\nG1 F30000\nG1 X128 Y128\nG29.2 S1 ; turn on ABL\n;G28 ; home again after hard wipe mouth\nM106 S0 ; turn off fan , too noisy\n;===== wipe nozzle end ================================\n\n;===== check scanner clarity ===========================\nG1 X128 Y128 F24000\nG28 Z P0\nM972 S5 P0\nG1 X230 Y15 F24000\n;===== check scanner clarity end =======================\n\n;===== bed leveling ==================================\nM1002 judge_flag g29_before_print_flag\nM622 J1\n\n    M1002 gcode_claim_action : 1\n    G29 A X{first_layer_print_min[0]} Y{first_layer_print_min[1]} I{first_layer_print_size[0]} J{first_layer_print_size[1]}\n    M400\n    M500 ; save cali data\n\nM623\n;===== bed leveling end ================================\n\n;===== home after wipe mouth============================\nM1002 judge_flag g29_before_print_flag\nM622 J0\n\n    M1002 gcode_claim_action : 13\n    G28\n\nM623\n;===== home after wipe mouth end =======================\n\nM975 S1 ; turn on vibration supression\n\n;=============turn on fans to prevent PLA jamming=================\n{if filament_type[initial_no_support_extruder]==\"PLA\"}\n    {if (bed_temperature[initial_no_support_extruder] >45)||(bed_temperature_initial_layer[initial_no_support_extruder] >45)}\n    M106 P3 S180\n    {endif};Prevent PLA from jamming\n    M142 P1 R35 S40\n{endif}\nM106 P2 S100 ; turn on big fan ,to cool down toolhead\n\nM104 S{nozzle_temperature_initial_layer[initial_no_support_extruder]} ; set extrude temp earlier, to reduce wait time\n\n;===== mech mode fast check============================\nG1 X128 Y128 Z10 F20000\nM400 P200\nM970.3 Q1 A7 B30 C80  H15 K0\nM974 Q1 S2 P0\n\nG1 X128 Y128 Z10 F20000\nM400 P200\nM970.3 Q0 A7 B30 C90 Q0 H15 K0\nM974 Q0 S2 P0\n\nM975 S1\nG1 F30000\nG1 X230 Y15\nG28 X ; re-home XY\n;===== mech mode fast check============================\n\n{if scan_first_layer}\n;start heatbed  scan====================================\nM976 S2 P1\nG90\nG1 X128 Y128 F20000\nM976 S3 P2  ;register void printing detection\n{endif}\n\n;===== nozzle load line ===============================\nM975 S1\nG90\nM83\nT1000\nG1 X18.0 Y1.0 Z0.8 F18000;Move to start position\nM109 S{nozzle_temperature[initial_no_support_extruder]}\nG1 Z0.2\nG0 E2 F300\nG0 X240 E15 F{outer_wall_volumetric_speed/(0.3*0.5)     * 60}\nG0 Y11 E0.700 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\nG0 X239.5\nG0 E0.2\nG0 Y1.5 E0.700\nG0 X231 E0.700 F{outer_wall_volumetric_speed/(0.3*0.5)     * 60}\nM400\n\n;===== for Textured PEI Plate , lower the nozzle as the nozzle was touching topmost of the texture when homing ==\n;curr_bed_type={curr_bed_type}\n{if curr_bed_type==\"Textured PEI Plate\"}\nG29.1 Z{-0.04} ; for Textured PEI Plate\n{endif}\n\n;===== draw extrinsic para cali paint =================\nM1002 judge_flag extrude_cali_flag\nM622 J1\n\n    M1002 gcode_claim_action : 8\n\n    T1000\n\n    G0 F1200.0 X231 Y12   Z0.2 E0.577\n    G0 F1200.0 X226 Y12   Z0.2 E0.275\n    G0 F1200.0 X226 Y1.5  Z0.2 E0.577\n    G0 F1200.0 X220 Y1.5  Z0.2 E0.330\n    G0 F1200.0 X220 Y8    Z0.2 E0.358\n    G0 F1200.0 X210 Y8    Z0.2 E0.549\n    G0 F1200.0 X210 Y1.5  Z0.2 E0.357\n\n    G0 X48.0 E11.9 F{outer_wall_volumetric_speed/(0.3*0.5)     * 60}\n    G0 X48.0 Y12 E0.772 F1200.0\n    G0 X45.0 E0.22 F1200.0\n    G0 X35.0 Y6.0 E0.86 F1200.0\n\n    ;=========== extruder cali extrusion ==================\n    T1000\n    M83\n    {if default_acceleration > 0}\n        {if outer_wall_acceleration > 0}\n            M204 S[outer_wall_acceleration]\n        {else}\n            M204 S[default_acceleration]\n        {endif}\n    {endif}\n    G0 X35.000 Y6.000 Z0.300 F30000 E0\n    G1 F1500.000 E0.800\n    M106 S0 ; turn off fan\n    G0 X185.000 E9.35441 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G0 X187 Z0\n    G1 F1500.000 E-0.800\n    G0 Z1\n    G0 X180 Z0.3 F18000\n\n    M900 L1000.0 M1.0\n    M900 K0.040\n    G0 X45.000 F30000\n    G0 Y8.000 F30000\n    G1 F1500.000 E0.800\n    G1 X65.000 E1.24726 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X70.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X75.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X80.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X85.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X90.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X95.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X100.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X105.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X110.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X115.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X120.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X125.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X130.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X135.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X140.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X145.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X150.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X155.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X160.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X165.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X170.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X175.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X180.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 F1500.000 E-0.800\n    G1 X183 Z0.15 F30000\n    G1 X185\n    G1 Z1.0\n    G0 Y6.000 F30000 ; move y to clear pos\n    G1 Z0.3\n    M400\n\n    G0 X45.000 F30000\n    M900 K0.020\n    G0 X45.000 F30000\n    G0 Y10.000 F30000\n    G1 F1500.000 E0.800\n    G1 X65.000 E1.24726 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X70.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X75.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X80.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X85.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X90.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X95.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X100.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X105.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X110.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X115.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X120.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X125.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X130.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X135.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X140.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X145.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X150.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X155.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X160.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X165.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X170.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X175.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X180.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 F1500.000 E-0.800\n    G1 X183 Z0.15 F30000\n    G1 X185\n    G1 Z1.0\n    G0 Y6.000 F30000 ; move y to clear pos\n    G1 Z0.3\n    M400\n\n    G0 X45.000 F30000\n    M900 K0.000\n    G0 X45.000 F30000\n    G0 Y12.000 F30000\n    G1 F1500.000 E0.800\n    G1 X65.000 E1.24726 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X70.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X75.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X80.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X85.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X90.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X95.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X100.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X105.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X110.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X115.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X120.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X125.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X130.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X135.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X140.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X145.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X150.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X155.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X160.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X165.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X170.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X175.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X180.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 F1500.000 E-0.800\n    G1 X183 Z0.15 F30000\n    G1 X185\n    G1 Z1.0\n    G0 Y6.000 F30000 ; move y to clear pos\n    G1 Z0.3\n\n    G0 X45.000 F30000 ; move to start point\n\nM623 ; end of \"draw extrinsic para cali paint\"\n\n\nM1002 judge_flag extrude_cali_flag\nM622 J0\n    G0 X231 Y1.5 F30000\n    G0 X18 E14.3 F{outer_wall_volumetric_speed/(0.3*0.5)     * 60}\nM623\n\nM104 S140\n\n\n;=========== laser and rgb calibration ===========\nM400\nM18 E\nM500 R\n\nM973 S3 P14\n\nG1 X120 Y1.0 Z0.3 F18000.0;Move to first extrude line pos\nT1100\nG1 X235.0 Y1.0 Z0.3 F18000.0;Move to first extrude line pos\nM400 P100\nM960 S1 P1\nM400 P100\nM973 S6 P0; use auto exposure for horizontal laser by xcam\nM960 S0 P0\n\nG1 X240.0 Y6.0 Z0.3 F18000.0;Move to vertical extrude line pos\nM960 S2 P1\nM400 P100\nM973 S6 P1; use auto exposure for vertical laser by xcam\nM960 S0 P0\n\n;=========== handeye calibration ======================\nM1002 judge_flag extrude_cali_flag\nM622 J1\n\n    M973 S3 P1 ; camera start stream\n    M400 P500\n    M973 S1\n    G0 F6000 X228.500 Y4.750 Z0.000\n    M960 S0 P1\n    M973 S1\n    M400 P800\n    M971 S6 P0\n    M973 S2 P0\n    M400 P500\n    G0 Z0.000 F12000\n    M960 S0 P0\n    M960 S1 P1\n    G0 X215.00 Y4.750\n    M400 P200\n    M971 S5 P1\n    M973 S2 P1\n    M400 P500\n    M960 S0 P0\n    M960 S2 P1\n    G0 X228.5 Y6.75\n    M400 P200\n    M971 S5 P3\n    G0 Z0.500 F12000\n    M960 S0 P0\n    M960 S2 P1\n    G0 X228.5 Y6.75\n    M400 P200\n    M971 S5 P4\n    M973 S2 P0\n    M400 P500\n    M960 S0 P0\n    M960 S1 P1\n    G0 X215.00 Y4.750\n    M400 P500\n    M971 S5 P2\n    M963 S1\n    M400 P1500\n    M964\n    T1100\n    G1 Z3 F3000\n\n    M400\n    M500 ; save cali data\n\n    M104 S{nozzle_temperature[initial_no_support_extruder]} ; rise nozzle temp now ,to reduce temp waiting time.\n\n    T1100\n    M400 P400\n    M960 S0 P0\n    G0 F30000.000 Y10.000 X65.000 Z0.000\n    M400 P400\n    M960 S1 P1\n    M400 P50\n\n    M969 S1 N3 A2000\n    G0 F360.000 X181.000 Z0.000\n    M980.3 A70.000 B{outer_wall_volumetric_speed/(1.75*1.75/4*3.14)*60/4} C5.000 D{outer_wall_volumetric_speed/(1.75*1.75/4*3.14)*60} E5.000 F175.000 H1.000 I0.000 J0.020 K0.040\n    M400 P100\n    G0 F20000\n    G0 Z1 ; rise nozzle up\n    T1000 ; change to nozzle space\n    G0 X45.000 Y4.000 F30000 ; move to test line pos\n    M969 S0 ; turn off scanning\n    M960 S0 P0\n\n\n    G1 Z2 F20000\n    T1000\n    G0 X45.000 Y4.000 F30000 E0\n    M109 S{nozzle_temperature[initial_no_support_extruder]}\n    G0 Z0.3\n    G1 F1500.000 E3.600\n    G1 X65.000 E1.24726 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X70.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X75.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X80.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X85.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X90.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X95.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X100.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X105.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X110.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X115.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X120.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X125.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X130.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X135.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n\n    ; see if extrude cali success, if not ,use default value\n    M1002 judge_last_extrude_cali_success\n    M622 J0\n        M400\n        M900 K0.02 M{outer_wall_volumetric_speed/(1.75*1.75/4*3.14)*0.02}\n    M623\n\n    G1 X140.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X145.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X150.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X155.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X160.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X165.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X170.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X175.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X180.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X185.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X190.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X195.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X200.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X205.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X210.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X215.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    G1 X220.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)/ 4 * 60}\n    G1 X225.000 E0.31181 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\n    M973 S4\n\nM623\n\n;========turn off light and wait extrude temperature =============\nM1002 gcode_claim_action : 0\nM973 S4 ; turn off scanner\nM400 ; wait all motion done before implement the emprical L parameters\n;M900 L500.0 ; Empirical parameters\nM109 S[nozzle_temperature_initial_layer]\nM960 S1 P0 ; turn off laser\nM960 S2 P0 ; turn off laser\nM106 S0 ; turn off fan\nM106 P2 S0 ; turn off big fan\nM106 P3 S0 ; turn off chamber fan\n\nM975 S1 ; turn on mech mode supression\nG90\nM83\nT1000\n;===== purge line to wipe the nozzle ============================\nG1 E{-retraction_length[initial_no_support_extruder]} F1800\nG1 X18.0 Y2.5 Z0.8 F18000.0;Move to start position\nG1 E{retraction_length[initial_no_support_extruder]} F1800\nM109 S{nozzle_temperature_initial_layer[initial_no_support_extruder]}\nG1 Z0.2\nG0 X239 E15 F{outer_wall_volumetric_speed/(0.3*0.5)    * 60}\nG0 Y12 E0.7 F{outer_wall_volumetric_speed/(0.3*0.5)/4* 60}\n","machine_switch_extruder_time":"0","machine_unload_filament_time":"28","master_extruder_id":"1","max_bridge_length":"0","max_layer_height":["0.28"],"max_travel_detour_distance":"0","min_bead_width":"85%","min_feature_size":"25%","min_layer_height":["0.08"],"minimum_sparse_infill_area":"15","mmu_segmented_region_interlocking_depth":"0","mmu_segmented_region_max_width":"0","monotonic_travel_into_wall":"0%","name":"project_settings","no_slow_down_for_cooling_on_outwalls":["0","0","0"],"nozzle_diameter":["0.4"],"nozzle_flush_dataset":["0","0"],"nozzle_height":"4.2","nozzle_temperature":["270","270","220","220","220","220"],"nozzle_temperature_initial_layer":["260","260","220","220","220","220"],"nozzle_temperature_range_high":["280","240","240"],"nozzle_temperature_range_low":["240","190","190"],"nozzle_type":["hardened_steel","hardened_steel"],"nozzle_volume":["107","107"],"nozzle_volume_type":["Standard"],"only_one_wall_first_layer":"0","ooze_prevention":"0","other_layers_print_sequence":["0"],"other_layers_print_sequence_nums":"0","outer_wall_acceleration":["5000","5000"],"outer_wall_jerk":"9","outer_wall_line_width":"0.42","outer_wall_speed":["60","60"],"overhang_1_4_speed":["0","0"],"overhang_2_4_speed":["50","50"],"overhang_3_4_speed":["30","30"],"overhang_4_4_speed":["10","10"],"overhang_fan_speed":["80","100","100"],"overhang_fan_threshold":["25%","50%","50%"],"overhang_threshold_participating_cooling":["95%","95%","95%"],"overhang_totally_speed":["10","10"],"override_filament_scarf_seam_setting":"0","override_process_overhang_speed":["0","0","0","0","0","0"],"physical_extruder_map":["0"],"post_process":[],"pre_start_fan_time":["0","0","0"],"precise_outer_wall":"0","precise_z_height":"0","pressure_advance":["0.02","0.02","0.02"],"prime_tower_brim_width":"3","prime_tower_enable_framework":"0","prime_tower_extra_rib_length":"0","prime_tower_fillet_wall":"1","prime_tower_flat_ironing":"0","prime_tower_infill_gap":"150%","prime_tower_lift_height":"-1","prime_tower_lift_speed":"90","prime_tower_max_speed":"90","prime_tower_rib_wall":"1","prime_tower_rib_width":"8","prime_tower_skip_points":"1","prime_tower_width":"35","prime_volume_mode":"Default","print_compatible_printers":["Bambu Lab X1 Carbon 0.4 nozzle","Bambu Lab X1 0.4 nozzle","Bambu Lab P1S 0.4 nozzle","Bambu Lab X1E 0.4 nozzle"],"print_extruder_id":["1","1"],"print_extruder_variant":["Direct Drive Standard","Direct Drive High Flow"],"print_flow_ratio":"1","print_in_clockwise":"0","print_sequence":"by layer","print_settings_id":"0.20mm Strength @BBL X1C","printable_area":["0x0","256x0","256x256","0x256"],"printable_height":"250","printer_extruder_id":["1","1"],"printer_extruder_variant":["Direct Drive Standard","Direct Drive High Flow"],"printer_model":"Bambu Lab X1 Carbon","printer_notes":"","printer_settings_id":"Bambu Lab X1 Carbon 0.4 nozzle","printer_structure":"corexy","printer_technology":"FFF","printer_variant":"0.4","printhost_authorization_type":"key","printhost_ssl_ignore_revoke":"0","printing_by_object_gcode":"","process_notes":"","raft_contact_distance":"0.1","raft_expansion":"1.5","raft_first_layer_density":"90%","raft_first_layer_expansion":"-1","raft_layers":"0","reduce_crossing_wall":"0","reduce_fan_stop_start_freq":["1","1","1"],"reduce_infill_retraction_mode":"Auto","required_nozzle_HRC":["3","3","3"],"resolution":"0.012","retract_before_wipe":["0%","0%"],"retract_length_toolchange":["2","2"],"retract_lift_above":["0","0"],"retract_lift_below":["249","249"],"retract_restart_extra":["0","0"],"retract_restart_extra_toolchange":["0","0"],"retract_when_changing_layer":["1","1"],"retraction_distances_when_cut":["18","18"],"retraction_distances_when_ec":["0","0","0","0","0","0"],"retraction_length":["0.8","0.8"],"retraction_minimum_travel":["1","1"],"retraction_speed":["30","30"],"role_base_wipe_speed":"1","scan_first_layer":"1","scarf_angle_threshold":"155","seam_gap":"15%","seam_placement_away_from_overhangs":"0","seam_position":"aligned","seam_slope_conditional":"1","seam_slope_entire_loop":"0","seam_slope_gap":"0","seam_slope_inner_walls":"1","seam_slope_min_length":"10","seam_slope_start_height":"10%","seam_slope_steps":"10","seam_slope_type":"none","silent_mode":"0","single_extruder_multi_material":"1","skeleton_infill_density":"25%","skeleton_infill_line_width":"0.45","skin_infill_density":"25%","skin_infill_depth":"2","skin_infill_line_width":"0.45","skirt_distance":"2","skirt_height":"1","skirt_loops":"0","skirt_per_object":"1","slice_closing_radius":"0.049","slicing_mode":"regular","slow_down_for_layer_cooling":["1","1","1"],"slow_down_layer_time":["12","4","4"],"slow_down_min_speed":["20","20","20","20","20","20"],"slowdown_end_acc":["100000","100000"],"slowdown_end_height":["400","400"],"slowdown_end_speed":["1000","1000"],"slowdown_start_acc":["100000","100000"],"slowdown_start_height":["0","0"],"slowdown_start_speed":["1000","1000"],"small_perimeter_speed":["50%","50%"],"small_perimeter_threshold":["0","0"],"smooth_coefficient":"150","smooth_speed_discontinuity_area":"1","solid_infill_filament":"0","sparse_infill_acceleration":["100%","100%"],"sparse_infill_anchor":"400%","sparse_infill_anchor_max":"20","sparse_infill_density":"25%","sparse_infill_filament":"0","sparse_infill_lattice_angle_1":"-45","sparse_infill_lattice_angle_2":"45","sparse_infill_line_width":"0.45","sparse_infill_pattern":"gyroid","sparse_infill_speed":["270","270"],"spiral_mode":"0","spiral_mode_max_xy_smoothing":"200%","spiral_mode_smooth":"0","standby_temperature_delta":"-5","start_end_points":["30x-3","54x245"],"supertack_plate_temp":["0","45","45"],"supertack_plate_temp_initial_layer":["0","45","45"],"support_air_filtration":"0","support_angle":"0","support_base_pattern":"default","support_base_pattern_spacing":"2.5","support_bottom_interface_spacing":"0.5","support_bottom_z_distance":"0.2","support_chamber_temp_control":"0","support_cooling_filter":"0","support_critical_regions_only":"0","support_expansion":"0","support_fast_purge_mode":"0","support_filament":"0","support_interface_bottom_layers":"2","support_interface_filament":"0","support_interface_loop_pattern":"0","support_interface_not_for_body":"1","support_interface_pattern":"auto","support_interface_spacing":"0.5","support_interface_speed":["80","80"],"support_interface_top_layers":"2","support_ironing_direction":"0","support_ironing_flow":"10%","support_ironing_inset":"0","support_ironing_pattern":"zig-zag","support_ironing_spacing":"0.15","support_ironing_speed":"30","support_line_width":"0.42","support_object_first_layer_gap":"0.2","support_object_skip_flush":"0","support_object_xy_distance":"0.35","support_on_build_plate_only":"0","support_remove_small_overhang":"1","support_speed":["150","150"],"support_style":"default","support_threshold_angle":"30","support_top_z_distance":"0.2","support_type":"tree(auto)","symmetric_infill_y_axis":"0","temperature_vitrification":["100","45","45"],"template_custom_gcode":"","textured_plate_temp":["90","55","55"],"textured_plate_temp_initial_layer":["90","55","55"],"thick_bridges":"0","thumbnail_size":["50x50"],"time_lapse_gcode":";========Date 20250206========\n; SKIPPABLE_START\n; SKIPTYPE: timelapse\nM622.1 S1 ; for prev firmware, default turned on\nM1002 judge_flag timelapse_record_flag\nM622 J1\n{if timelapse_type == 0} ; timelapse without wipe tower\nM971 S11 C10 O0\nM1004 S5 P1  ; external shutter\n{elsif timelapse_type == 1} ; timelapse with wipe tower\nG92 E0\nG1 X65 Y245 F20000 ; move to safe pos\nG17\nG2 Z{layer_z} I0.86 J0.86 P1 F20000\nG1 Y265 F3000\nM400\nM1004 S5 P1  ; external shutter\nM400 P300\nM971 S11 C10 O0\nG92 E0\nG1 X100 F5000\nG1 Y255 F20000\n{endif}\nM623\n; SKIPPABLE_END\n","timelapse_type":"0","top_area_threshold":"200%","top_color_penetration_layers":"5","top_one_wall_type":"all top","top_shell_layers":"10","top_shell_thickness":"1","top_solid_infill_flow_ratio":["1","1"],"top_surface_acceleration":["2000","2000"],"top_surface_density":"100%","top_surface_jerk":"9","top_surface_line_width":"0.42","top_surface_pattern":"monotonicline","top_surface_speed":["200","200"],"top_z_overrides_xy_distance":"0","travel_acceleration":["10000","10000"],"travel_jerk":"9","travel_short_distance_acceleration":["250","250"],"travel_speed":["500","500"],"travel_speed_z":["0","0"],"tree_support_branch_angle":"45","tree_support_branch_diameter":"2","tree_support_branch_diameter_angle":"5","tree_support_branch_distance":"5","tree_support_wall_count":"-1","upward_compatible_machine":["Bambu Lab P1S 0.4 nozzle","Bambu Lab P1P 0.4 nozzle","Bambu Lab X1 0.4 nozzle","Bambu Lab X1E 0.4 nozzle","Bambu Lab A1 0.4 nozzle","Bambu Lab H2D 0.4 nozzle","Bambu Lab H2D Pro 0.4 nozzle","Bambu Lab H2S 0.4 nozzle","Bambu Lab P2S 0.4 nozzle","Bambu Lab H2C 0.4 nozzle","Bambu Lab X2D 0.4 nozzle","Bambu Lab A2L 0.4 nozzle"],"use_firmware_retraction":"0","use_relative_e_distances":"1","version":"02.08.02.60","vertical_shell_speed":["80%","80%"],"volumetric_speed_coefficients":["0 0 0 0 0 0","0 0 0 0 0 0","0 0 0 0 0 0","0 0 0 0 0 0","0 0 0 0 0 0","0 0 0 0 0 0"],"wall_distribution_count":"1","wall_filament":"0","wall_generator":"classic","wall_loops":"6","wall_sequence":"inner wall/outer wall","wall_transition_angle":"10","wall_transition_filter_deviation":"25%","wall_transition_length":"100%","wipe":["1","1"],"wipe_distance":["2","2"],"wipe_speed":"80%","wipe_tower_no_sparse_layers":"0","wipe_tower_rotation_angle":"0","wipe_tower_x":["165","165","165","165","165","165"],"wipe_tower_y":["211.626","211.626","211.626","211.626","211.626","211.626"],"wrapping_detection_gcode":"","wrapping_detection_layers":"20","wrapping_exclude_area":[],"xy_contour_compensation":"0","xy_hole_compensation":"0","z_direction_outwall_speed_continuous":"0","z_hop":["0.4","0.4"],"z_hop_types":["Auto Lift","Auto Lift"]};</script>
 <script>// ---------------------------------------------------------------------------
 //  threemf.js -- 3MF output, one file per print plate.
 //
@@ -2300,7 +2301,30 @@ input[type=range]::-moz-range-thumb {
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n' +
     ' <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n' +
     ' <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>\n' +
+    ' <Default Extension="png" ContentType="image/png"/>\n' +
+    ' <Default Extension="gcode" ContentType="text/x.gcode"/>\n' +
     '</Types>\n';
+
+  // Studio writes these alongside the model. plate_N.json and the thumbnails
+  // are slicing output and cannot be needed to open a file, but these are
+  // static and cost nothing, so they go in rather than being another variable.
+  // Must start with "BambuStudio-" -- see rootModel.
+  var BBL_APP = 'BambuStudio-02.08.02.60';
+
+  var SLICE_INFO =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n  <header>\n' +
+    '    <header_item key="X-BBL-Client-Type" value="slicer"/>\n' +
+    '    <header_item key="X-BBL-Client-Version" value="02.08.02.60"/>\n' +
+    '  </header>\n</config>\n';
+
+  function cutInformation(n) {
+    var out = ['<?xml version="1.0" encoding="utf-8"?>\n<objects>\n'], i;
+    for (i = 1; i <= n; i++)
+      out.push(' <object id="' + i + '">\n' +
+               '  <cut_id id="0" check_sum="1" connectors_cnt="0"/>\n </object>\n');
+    out.push('</objects>\n');
+    return out.join('');
+  }
 
   var RELS =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -2356,6 +2380,8 @@ input[type=range]::-moz-range-thumb {
     // the row above -- which is exactly what it did.
     function put(it, pl, row, w, h, rot) {
       it.at = [row.x, row.y]; it.rot = rot;
+      it.pw = w; it.ph = h;                    // footprint as actually placed
+      it.row = row;                            // for centring rows on each other
       row.x += w + g;
       pl.items.push(it);
     }
@@ -2413,11 +2439,100 @@ input[type=range]::-moz-range-thumb {
       }
 
       if (!placed) {
-        // genuinely bigger than the bed in both orientations
+        // Nowhere legal: either bigger than the bed in both orientations, or
+        // boxed in by keep-outs. It lands at 0,0 -- which is INSIDE the
+        // keep-outs -- so this has to be visible rather than silently shipped.
+        // pack() reports it on the returned array; callers must check.
         it.oversize = true; it.at = [0, 0]; it.rot = false;
         var op = { rows: [], y: 0, items: [it], oversize: true };
         plates.push(op);
       }
+    });
+    // The packer fills from the front-left corner, so a plate that is not full
+    // leaves everything hugging two edges, and short rows stay left-aligned
+    // under long ones. Prints are more consistent nearer the middle of the bed,
+    // and a tight cluster is less travel between parts, so:
+    //
+    //   1. slide the whole plate down/up so the stack of rows is centred, then
+    //   2. centre each row across the bed, so the rows line up on each other.
+    //
+    // Each move is rigid over a whole row or the whole plate, so the gaps the
+    // packer left are preserved and no new overlap can appear -- rows never
+    // overlap in y, and shifting one in x cannot change that.
+    //
+    // Both shifts are clamped rather than assumed: centring can walk a part
+    // into a keep-out (the prime tower sits at the back, so centring in y moves
+    // toward it). Zero shift is known good, so binary-search the largest
+    // fraction of the ideal shift that is still legal.
+    function boxOf(it, dx, dy) {
+      return [it.at[0] + dx, it.at[1] + dy,
+              it.at[0] + dx + it.pw, it.at[1] + dy + it.ph];
+    }
+    function legal(list, dx, dy) {
+      for (var i = 0; i < list.length; i++) {
+        var b = boxOf(list[i], dx, dy);
+        if (b[0] < -1e-9 || b[1] < -1e-9) return false;
+        if (b[2] > bedX + 1e-9 || b[3] > bedY + 1e-9) return false;
+        if (clashes(b[0], b[1], b[2] - b[0], b[3] - b[1])) return false;
+      }
+      return true;
+    }
+    // Largest fraction of `want` that keeps `list` legal, moving along one axis.
+    function most(list, want, isY) {
+      function ok(v) { return isY ? legal(list, 0, v) : legal(list, v, 0); }
+      if (Math.abs(want) < 1e-9) return 0;
+      if (ok(want)) return want;
+      var lo = 0, hi = 1, k, mid;
+      for (k = 0; k < 24; k++) {
+        mid = (lo + hi) / 2;
+        if (ok(want * mid)) lo = mid; else hi = mid;
+      }
+      return want * lo;
+    }
+    function span(list) {
+      var a = Infinity, b = -Infinity;
+      list.forEach(function (it) {
+        var q = boxOf(it, 0, 0);
+        if (q[0] < a) a = q[0];
+        if (q[2] > b) b = q[2];
+      });
+      return [a, b];
+    }
+    function spanY(list) {
+      var a = Infinity, b = -Infinity;
+      list.forEach(function (it) {
+        var q = boxOf(it, 0, 0);
+        if (q[1] < a) a = q[1];
+        if (q[3] > b) b = q[3];
+      });
+      return [a, b];
+    }
+    function shift(list, dx, dy) {
+      list.forEach(function (it) { it.at = [it.at[0] + dx, it.at[1] + dy]; });
+    }
+    plates.forEach(function (pl) {
+      if (pl.oversize || !pl.items.length) return;
+      // 1. the stack of rows, vertically
+      var vy = spanY(pl.items);
+      shift(pl.items, 0, most(pl.items, (bedY - (vy[1] - vy[0])) / 2 - vy[0], true));
+      // 2. each row, horizontally, at its final y
+      var byRow = [];
+      pl.items.forEach(function (it) {
+        var r = byRow.filter(function (q) { return q.row === it.row; })[0];
+        if (!r) { r = { row: it.row, list: [] }; byRow.push(r); }
+        r.list.push(it);
+      });
+      byRow.forEach(function (r) {
+        var vx = span(r.list);
+        shift(r.list, most(r.list, (bedX - (vx[1] - vx[0])) / 2 - vx[0], false), 0);
+      });
+    });
+
+    plates.unplaceable = [];
+    plates.forEach(function (pl) {
+      pl.items.forEach(function (it) {
+        if (it.oversize) plates.unplaceable.push(it.part.name);
+      });
     });
     return plates;
   }
@@ -2518,7 +2633,7 @@ input[type=range]::-moz-range-thumb {
   }
 
   function modelSettings(plates) {
-    var out = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'], id = 1;
+    var out = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'], id = 2;
     var ids = [];
     plates.forEach(function (pl) {
       var row = [];
@@ -2526,11 +2641,11 @@ input[type=range]::-moz-range-thumb {
         out.push('  <object id="' + id + '">\n' +
                  '    <metadata key="name" value="' + esc(o.name) + '"/>\n' +
                  '    <metadata key="extruder" value="1"/>\n' +
-                 '    <part id="1" subtype="normal_part">\n' +
+                 '    <part id="' + (id - 1) + '" subtype="normal_part">\n' +
                  '      <metadata key="name" value="' + esc(o.name) + '"/>\n' +
                  '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>\n' +
                  '    </part>\n  </object>\n');
-        row.push(id); id++;
+        row.push(id); id += 2;
       });
       ids.push(row);
     });
@@ -2550,29 +2665,152 @@ input[type=range]::-moz-range-thumb {
     return out.join('');
   }
 
+  // Print settings Bambu Studio will pick up. Deliberately a small set: the
+  // process values worth carrying, plus print_settings_id naming a stock
+  // profile for Studio to resolve the rest from. Writing all 581 keys would
+  // bake one person's printer and filaments into every download.
+  function projectSettings(s) {
+    // Studio rejected a 14-key config outright -- "invalid config, load
+    // geometry data only" -- and that took model_settings.config with it, so
+    // the plates went too. It wants a complete config, so start from one Studio
+    // itself wrote and override only what the generator controls.
+    var base = (typeof module === 'object' && module.exports)
+      ? require('./bambu_profile.json')
+      : (root.BAMBU_PROFILE || {});
+    var d = {}, k;
+    for (k in base) if (Object.prototype.hasOwnProperty.call(base, k)) d[k] = base[k];
+    d.layer_height = String(s.layerHeight);
+    d.initial_layer_print_height = String(s.layerHeight);
+    d.wall_loops = String(s.wallLoops);
+    d.top_shell_layers = String(s.topLayers);
+    d.bottom_shell_layers = String(s.bottomLayers || 3);
+    d.sparse_infill_density = Math.round(s.infill * 100) + '%';
+    d.sparse_infill_pattern = s.infillPattern || 'gyroid';
+    d.ensure_vertical_shell_thickness = 'enabled';
+    d.from = 'project';
+    d.name = 'project_settings';
+    return JSON.stringify(d);
+  }
+
   // plates: [[{name, tris, at:[x,y], rot}], ...]
-  function bambuProject(plates, bed) {
-    var flat = [], n = 0;
+  //
+  // Studio would not accept a plain core-spec 3MF with inline meshes: it loads
+  // the geometry and throws the config away ("invalid config, load geometry
+  // data only"), taking the plate assignment with it. Its own projects use the
+  // production extension -- each mesh in its own 3D/Objects/object_N.model,
+  // referenced from 3dmodel.model as a component, everything carrying a UUID.
+  // The config loader evidently needs that to correlate object ids, so this
+  // mirrors the structure of a project Studio wrote.
+  var NS = 'unit="millimeter" xml:lang="en-US" ' +
+    'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" ' +
+    'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" ' +
+    'xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" ' +
+    'requiredextensions="p"';
+
+  function uuid(a, b) {
+    function hex(v, n) {
+      var t = (v >>> 0).toString(16);
+      while (t.length < n) t = '0' + t;
+      return t.slice(-n);
+    }
+    return hex(a, 8) + '-' + hex(b, 4) + '-4' + hex(a * 7 + b, 3) + '-8' +
+           hex(a * 13 + b * 3, 3) + '-' + hex(a * 131 + b, 12);
+  }
+
+  function objectFile(o, id) {
+    var w = weld(o.tris), out = [], i;
+    out.push('<?xml version="1.0" encoding="UTF-8"?>\n<model ' + NS + '>\n' +
+      ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n <resources>\n' +
+      '  <object id="' + id + '" p:UUID="' + uuid(id, 1) + '" type="model">\n' +
+      '   <mesh>\n    <vertices>\n');
+    for (i = 0; i < w.verts.length; i += 3)
+      out.push('     <vertex x="' + num(w.verts[i]) + '" y="' +
+               num(w.verts[i + 1]) + '" z="' + num(w.verts[i + 2]) + '"/>\n');
+    out.push('    </vertices>\n    <triangles>\n');
+    for (i = 0; i < w.idx.length; i += 3)
+      out.push('     <triangle v1="' + w.idx[i] + '" v2="' + w.idx[i + 1] +
+               '" v3="' + w.idx[i + 2] + '"/>\n');
+    out.push('    </triangles>\n   </mesh>\n  </object>\n </resources>\n' +
+             ' <build/>\n</model>\n');
+    return out.join('');
+  }
+
+  // Studio only reads the config files if it decides the package is its own,
+  // and bbs_3mf.cpp makes that call on one string: the Application metadata has
+  // to start with "BambuStudio-". Anything else takes the "3mf from other
+  // vendor" path, where model_settings and project_settings are both dropped --
+  // which is exactly the "invalid config, load geometry data only" banner.
+  // So the generator has to sign as Studio here; the real generator name goes
+  // in Title, where it does not change how the file is parsed.
+  function rootModel(objs) {
+    var out = ['<?xml version="1.0" encoding="UTF-8"?>\n<model ' + NS + '>\n' +
+      ' <metadata name="Application">' + BBL_APP + '</metadata>\n' +
+      ' <metadata name="Title">LittleRipper</metadata>\n' +
+      ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n' +
+      ' <resources>\n'];
+    objs.forEach(function (o, n) {
+      var inner = 2 * n + 1, outer = 2 * n + 2;
+      out.push('  <object id="' + outer + '" p:UUID="' + uuid(outer, 2) +
+        '" type="model">\n   <components>\n' +
+        '    <component p:path="/3D/Objects/object_' + (n + 1) + '.model" ' +
+        'objectid="' + inner + '" p:UUID="' + uuid(inner, 3) +
+        '" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>\n' +
+        '   </components>\n  </object>\n');
+    });
+    out.push(' </resources>\n <build p:UUID="' + uuid(9, 9) + '">\n');
+    objs.forEach(function (o, n) {
+      var outer = 2 * n + 2, a = o.at || [0, 0, 0];
+      var m = o.rot ? '0 1 0 -1 0 0 0 0 1' : '1 0 0 0 1 0 0 0 1';
+      out.push('  <item objectid="' + outer + '" p:UUID="' + uuid(outer, 4) +
+        '" transform="' + m + ' ' + num(a[0]) + ' ' + num(a[1]) + ' ' +
+        num(a[2]) + '" printable="1"/>\n');
+    });
+    out.push(' </build>\n</model>\n');
+    return out.join('');
+  }
+
+  function bambuProject(plates, bed, settings) {
+    var flat = [];
     plates.forEach(function (pl, pi) {
       var org = plateOrigin(pi, bed);
       pl.forEach(function (o) {
         flat.push({ name: o.name, tris: o.tris, rot: o.rot,
                     at: [org[0] + o.at[0], org[1] + o.at[1], 0] });
       });
-      n += pl.length;
     });
     var enc = new TextEncoder();
-    return zipDeflated([
+    // model_settings refers to the OUTER component object ids, which is what
+    // the build items use too.
+    var files = [
       { name: '[Content_Types].xml', data: enc.encode(CONTENT_TYPES) },
       { name: '_rels/.rels', data: enc.encode(RELS) },
-      { name: '3D/3dmodel.model', data: enc.encode(modelXml(flat)) },
+      { name: '3D/3dmodel.model', data: enc.encode(rootModel(flat)) },
       { name: 'Metadata/model_settings.config',
         data: enc.encode(modelSettings(plates)) }
-    ]);
+    ];
+    var rels = ['<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'];
+    flat.forEach(function (o, n) {
+      files.push({ name: '3D/Objects/object_' + (n + 1) + '.model',
+                   data: enc.encode(objectFile(o, 2 * n + 1)) });
+      rels.push(' <Relationship Target="/3D/Objects/object_' + (n + 1) +
+        '.model" Id="rel-' + (n + 1) +
+        '" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n');
+    });
+    rels.push('</Relationships>\n');
+    files.push({ name: '3D/_rels/3dmodel.model.rels', data: enc.encode(rels.join('')) });
+    files.push({ name: 'Metadata/slice_info.config', data: enc.encode(SLICE_INFO) });
+    files.push({ name: 'Metadata/cut_information.xml',
+                 data: enc.encode(cutInformation(flat.length)) });
+    if (settings) files.push({ name: 'Metadata/project_settings.config',
+                               data: enc.encode(projectSettings(settings)) });
+    return zipDeflated(files);
   }
 
   var api = { build3mf: build3mf, modelXml: modelXml, pack: pack, weld: weld,
-              bambuProject: bambuProject };
+              bambuProject: bambuProject, projectSettings: projectSettings,
+              _modelSettings: modelSettings, _zip: zipDeflated,
+              _contentTypes: CONTENT_TYPES, _rels: RELS, _modelXml: modelXml };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BikeRamp3MF = api;
 })(this);
@@ -2636,10 +2874,19 @@ input[type=range]::-moz-range-thumb {
   // real slice.
   var BED_MARGIN = 6;
   // Bambu machines keep an 18 x 28 mm patch at the front-left corner for the
-  // nozzle wipe, and reserve a square for the purge / calibration tower. Both
-  // read from a project Bambu Studio saved, not estimated.
+  // nozzle wipe, and reserve a square for the purge / prime tower. Both read
+  // from a project Bambu Studio saved, not estimated -- the tower is
+  // wipe_tower_x/y with prime_tower_width.
   var BAMBU_EXCLUDE = [[0, 0, 18, 28]];
+  // wipe_tower_x/y + prime_tower_width from the saved project. Reserved only
+  // for a multi-filament plate -- see keepOuts.
   var TOWER = [165, 211.6, 200, 246.6];
+  // Flow dynamics calibration is a separate thing from the tower: the printer
+  // draws it across the FRONT EDGE before the print starts, not at the tower.
+  // Read off machine_start_gcode, where the cali block runs X 18..240 at
+  // Y 1..12; reserved full width with a little margin, since a part sitting in
+  // it gets a set of calibration lines welded to its first layer.
+  var CALI_DEPTH = 14;
   var PRINTERS = [
     { name:'Bambu Lab X1C / X1E / P1S / P1P', exclude:BAMBU_EXCLUDE, x:256, y:256, flow:11 },
     { name:'Bambu Lab A1', exclude:BAMBU_EXCLUDE,                    x:256, y:256, flow:9 },
@@ -2665,9 +2912,11 @@ input[type=range]::-moz-range-thumb {
     bedY: PRINTERS[0].y - BED_MARGIN,
     flow: PRINTERS[0].flow,
     spikeLen: 6, infill: 0.25, ams: false, mode: 'assembled', isolate: null,
+    // Baked into the 3MF so the slicer opens with them already set.
+    layerHeight: 0.2, wallLoops: 6, topLayers: 10, infillPattern: 'gyroid',
     build: 'solid',                 // 'solid' | 'deck'
     bike: true,                     // scale reference in the viewport
-    reserveTower: true,             // leave the purge/calibration square free
+    reserveTower: true,             // leave purge tower + cali strip free
     colours: ['#FF2E88', '#25E3D8', '#FFE14D', '#1A1728'],
     paint: 0
   });
@@ -2740,8 +2989,19 @@ input[type=range]::-moz-range-thumb {
              'to wick in, tight enough that the seam mostly closes. Go below ' +
              '0.10 only if your printer is well dialled in.' }
     ]},
+    { group:'Print settings', custom:'pattern', items:[
+      { k:'layerHeight', label:'Layer height', min:0.08, max:0.32, step:0.02, unit:'mm',
+        hint:'Baked into the 3MF. On a deck build nothing printed is a riding ' +
+             'surface, so 0.28 costs nothing you can see and halves the time.' },
+      { k:'wallLoops', label:'Walls', min:2, max:8, step:1, unit:'',
+        hint:'Anything he stands on wants at least 3.' },
+      { k:'topLayers', label:'Top layers', min:3, max:16, step:1, unit:'',
+        hint:'The pinhole fix. The low end of a solid ramp is nearly flat over ' +
+             'sparse infill and needs about 10; deck parts are not riding ' +
+             'surfaces and are fine at 6.' },
+      { k:'infill', label:'Infill', min:0.05, max:0.4, step:0.01, unit:'%', pct:true }
+    ]},
     { group:'Estimate', items:[
-      { k:'infill', label:'Infill', min:0.05, max:0.4, step:0.01, unit:'%', pct:true },
       { k:'flow', label:'Average flow', min:2, max:25, step:0.5, unit:'mm\u00b3/s',
         hint:'Set from your printer, roughly. Slice one plate and nudge this ' +
              'until the time matches \u2014 everything else then follows.' }
@@ -2920,7 +3180,8 @@ input[type=range]::-moz-range-thumb {
     } else {
       result = BR.build(state);
       result.estimate = BR.estimate(result.total, {
-        infill: state.infill, flow: state.flow, plates: result.tiles.length
+        infill: state.infill, flow: state.flow, plates: result.tiles.length,
+        topLayers: state.topLayers
       });
     }
     applyVisibility();
@@ -3325,6 +3586,40 @@ input[type=range]::-moz-range-thumb {
   }
 
   // -------------------------------------------------------------- controls --
+  var patternChips = null;
+  var PATTERNS = [
+    { v:'gyroid',    label:'Gyroid' },
+    { v:'grid',      label:'Grid' },
+    { v:'honeycomb', label:'Honeycomb' },
+    { v:'cubic',     label:'Cubic' }
+  ];
+  // Gyroid supports the skin in every direction, which is what stops the low
+  // end of the ramp pinholing. The others are here because the setting travels
+  // into the 3MF and you may want something else for a deck part.
+  function patternPicker() {
+    var wrap = el('div', 'ctrl');
+    var top = el('div', 'ctrl-top');
+    top.appendChild(el('label', null, 'Infill pattern'));
+    wrap.appendChild(top);
+    var chips = el('div', 'chips');
+    patternChips = [];
+    PATTERNS.forEach(function (o) {
+      var c = el('button', 'chip paint', o.label);
+      c.type = 'button';
+      c.setAttribute('aria-pressed', String(state.infillPattern === o.v));
+      c.addEventListener('click', function () {
+        state.infillPattern = o.v;
+        patternChips.forEach(function (q) {
+          q.el.setAttribute('aria-pressed', String(q.v === o.v));
+        });
+      });
+      patternChips.push({ el: c, v: o.v });
+      chips.appendChild(c);
+    });
+    wrap.appendChild(chips);
+    return wrap;
+  }
+
   var bedInputs = null, paintSync = null;
 
   function printerPicker() {
@@ -3498,6 +3793,7 @@ input[type=range]::-moz-range-thumb {
       g.appendChild(el('h2', null, grp.group));
       if (grp.custom === 'printer') g.appendChild(printerPicker());
       if (grp.custom === 'shape') g.appendChild(shapePicker());
+      if (grp.custom === 'pattern') g.appendChild(patternPicker());
       grp.items.forEach(function (it) {
         var c = el('div', 'ctrl');
         var top = el('div', 'ctrl-top');
@@ -3662,6 +3958,12 @@ input[type=range]::-moz-range-thumb {
     d1.type = 'button';
     d1.innerHTML = 'Download all tiles <span class="k">.zip</span>';
     d1.addEventListener('click', downloadZip);
+    var dk = el('button', 'btn primary');
+    dk.type = 'button';
+    dk.id = 'btn-kit';
+    dk.innerHTML = 'Download module kit <span class="k">.3mf</span>';
+    dk.title = 'Up, flat and down together in one project';
+    dk.addEventListener('click', downloadKit);
     var d0 = el('button', 'btn primary');
     d0.type = 'button';
     d0.innerHTML = 'Download project <span class="k">.3mf</span>';
@@ -3676,7 +3978,8 @@ input[type=range]::-moz-range-thumb {
     d2.type = 'button';
     d2.innerHTML = 'Download OpenSCAD source <span class="k">.scad</span>';
     d2.addEventListener('click', downloadScad);
-    ag.appendChild(d0); ag.appendChild(d3); ag.appendChild(d1); ag.appendChild(d2);
+    ag.appendChild(dk); ag.appendChild(d0); ag.appendChild(d3);
+    ag.appendChild(d1); ag.appendChild(d2);
     host.appendChild(ag);
 
     var f = el('p', 'foot');
@@ -3715,6 +4018,10 @@ input[type=range]::-moz-range-thumb {
         if (it._el) it._el.style.display = on ? '' : 'none';
       });
     });
+    var kb = document.querySelector('#btn-kit');
+    if (kb) kb.style.display =
+      (state.shape === 'rise' || state.shape === 'flat' || state.shape === 'fall')
+        ? '' : 'none';
     ['#grp-spikes', '#grp-decal', '#grp-colour'].forEach(function (sel) {
       var n = document.querySelector(sel);
       if (n) n.style.display = deck ? 'none' : '';
@@ -3919,26 +4226,54 @@ input[type=range]::-moz-range-thumb {
 
   // Every part that gets printed, moved to the origin with its footprint, so
   // the packer can lay plates out.
-  function printableParts() {
-    var out = [];
+  // Printable parts for any build, normalised to the origin with a footprint so
+  // the packer can lay them out. `prefix` tags which module a part belongs to
+  // in a kit, where three modules contribute a rib_00 each.
+  function partsOf(res, isDeck, prefix, spikes) {
+    var out = [], pre = prefix ? prefix + '__' : '';
     function add(name, tris) {
       var m = BR.measure(tris), t = tris.slice(), i;
       for (i = 0; i < t.length; i += 3) {
         t[i] -= m.min[0]; t[i + 1] -= m.min[1]; t[i + 2] -= m.min[2];
       }
-      out.push({ name: name, tris: t, size: m.size });
+      out.push({ name: pre + name, tris: t, size: m.size });
     }
-    if (state.build === 'deck') {
-      var d = result.deck;
+    if (isDeck) {
+      var d = res.deck;
       d.ribs.forEach(function (b) { add(b.name, b.tris); });
       d.strips.forEach(function (b) { add(b.name, b.tris); });
       d.channels.forEach(function (b) { add(b.name, b.tris); });
       d.thresholds.forEach(function (b) { add(b.name, b.tris); });
     } else {
-      result.tiles.forEach(function (t) { add(t.name, t.tris); });
-      if (state.spikeLen && result.spikes)
-        add('spike_x' + result.spikes, BR.spikeMesh(state));
+      res.tiles.forEach(function (t) { add(t.name, t.tris); });
+      if (spikes) add('spike_x' + spikes, BR.spikeMesh(res.params));
     }
+    return out;
+  }
+
+  function printableParts() {
+    return partsOf(result, state.build === 'deck', null,
+                   state.spikeLen && result.spikes);
+  }
+
+  // A whole kit: up, flat and down together, so one file prints the lot. Same
+  // width, height and taper as the current ramp -- only the shape changes, and
+  // the length applies to each module, so the assembled run is three times it.
+  function kitParts() {
+    var out = [];
+    [['up', 'rise'], ['flat', 'flat'], ['down', 'fall']].forEach(function (m) {
+      var cfg = Object.assign({}, state, { shape: m[1] });
+      if (state.build === 'deck') {
+        var d = DK.build({ hillLength: state.hillLength, hillWidth: state.hillWidth,
+                           hillHeight: state.hillHeight, humps: 1,
+                           crestFlat: 0, shape: m[1],
+                           bedX: state.bedX, bedY: state.bedY });
+        out = out.concat(partsOf({ deck: d }, true, m[0], 0));
+      } else {
+        var r = BR.build(cfg);
+        out = out.concat(partsOf(r, false, m[0], 0));
+      }
+    });
     return out;
   }
 
@@ -3947,6 +4282,18 @@ input[type=range]::-moz-range-thumb {
   // inside the part of the format that is actually specified.
   // The printer is identified by its bed size, the same way syncPrinter does it,
   // so a custom bed simply gets no keep-outs.
+  function printSettings() {
+    return { layerHeight: state.layerHeight, wallLoops: state.wallLoops,
+             topLayers: state.topLayers, bottomLayers: 3,
+             infill: state.infill, infillPattern: state.infillPattern };
+  }
+
+  // More than one filament on the plate: AMS mode splits each decal into its
+  // own body precisely so you can assign it a different filament.
+  function multicolour() {
+    return !!(state.ams && state.decal && state.decal !== 'none');
+  }
+
   function keepOuts() {
     var hit = null;
     PRINTERS.forEach(function (pr) {
@@ -3955,13 +4302,30 @@ input[type=range]::-moz-range-thumb {
     });
     if (!hit || !hit.exclude) return [];
     var out = hit.exclude.slice();
-    if (state.reserveTower) out.push(TOWER);
+    if (state.reserveTower) out.push([0, 0, state.bedX, CALI_DEPTH]);
+    // The prime tower is only printed on a plate that changes filament, which
+    // here means AMS bodies with decals on them. Reserving it unconditionally
+    // holds back 35 mm of bed for something that never prints, and it caps the
+    // usable depth at 191.6 mm -- a 200 mm tile then has nowhere legal to go,
+    // and the packer used to drop it at 0,0, on top of the very areas these
+    // keep-outs exist to protect.
+    if (multicolour()) out.push(TOWER);
     return out;
   }
 
-  function packedPlates() {
-    var parts = printableParts();
-    return TMF.pack(parts, state.bedX, state.bedY, 6, keepOuts()).map(function (pl) {
+  function packedPlates(parts) {
+    var packed = TMF.pack(parts || printableParts(), state.bedX, state.bedY, 6,
+                          keepOuts());
+    // A part with nowhere legal to go is placed at 0,0 -- inside the keep-outs.
+    // Shipping that silently is worse than saying so, because it looks fine in
+    // the file and fails on the plate.
+    if (packed.unplaceable.length) {
+      window.alert('These parts do not fit the bed with the reserved areas ' +
+        'kept clear, so they have been left at the front-left corner and will ' +
+        'overlap them:\n\n  ' + packed.unplaceable.join('\n  ') +
+        '\n\nTurn off Purge area, or reduce the width, and download again.');
+    }
+    return packed.map(function (pl) {
       return pl.items.map(function (it) {
         return { name: it.part.name, tris: it.part.tris, rot: it.rot,
                  at: [it.at[0] + (it.rot ? it.part.size[1] : 0), it.at[1]] };
@@ -3971,9 +4335,19 @@ input[type=range]::-moz-range-thumb {
 
   // Every plate in one Bambu project, which is what you actually want to open.
   function downloadProject() {
-    var plates = packedPlates();
-    TMF.bambuProject(plates, state.bedX).then(function (buf) {
+    TMF.bambuProject(packedPlates(), state.bedX, printSettings()).then(function (buf) {
       save(new Blob([buf], { type: 'model/3mf' }), slug() + '.3mf');
+    });
+  }
+
+  // Up, flat and down in one project. Part names carry their module, because
+  // all three contribute a rib_00 and you need to know which pile it goes in.
+  function downloadKit() {
+    var parts = kitParts();
+    TMF.bambuProject(packedPlates(parts), state.bedX, printSettings()).then(function (buf) {
+      save(new Blob([buf], { type: 'model/3mf' }),
+           'little-ripper-module-kit-' + Math.round(state.hillWidth) + 'x' +
+           Math.round(state.hillHeight) + '.3mf');
     });
   }
 

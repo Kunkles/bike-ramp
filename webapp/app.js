@@ -56,10 +56,19 @@
   // real slice.
   var BED_MARGIN = 6;
   // Bambu machines keep an 18 x 28 mm patch at the front-left corner for the
-  // nozzle wipe, and reserve a square for the purge / calibration tower. Both
-  // read from a project Bambu Studio saved, not estimated.
+  // nozzle wipe, and reserve a square for the purge / prime tower. Both read
+  // from a project Bambu Studio saved, not estimated -- the tower is
+  // wipe_tower_x/y with prime_tower_width.
   var BAMBU_EXCLUDE = [[0, 0, 18, 28]];
+  // wipe_tower_x/y + prime_tower_width from the saved project. Reserved only
+  // for a multi-filament plate -- see keepOuts.
   var TOWER = [165, 211.6, 200, 246.6];
+  // Flow dynamics calibration is a separate thing from the tower: the printer
+  // draws it across the FRONT EDGE before the print starts, not at the tower.
+  // Read off machine_start_gcode, where the cali block runs X 18..240 at
+  // Y 1..12; reserved full width with a little margin, since a part sitting in
+  // it gets a set of calibration lines welded to its first layer.
+  var CALI_DEPTH = 14;
   var PRINTERS = [
     { name:'Bambu Lab X1C / X1E / P1S / P1P', exclude:BAMBU_EXCLUDE, x:256, y:256, flow:11 },
     { name:'Bambu Lab A1', exclude:BAMBU_EXCLUDE,                    x:256, y:256, flow:9 },
@@ -85,9 +94,11 @@
     bedY: PRINTERS[0].y - BED_MARGIN,
     flow: PRINTERS[0].flow,
     spikeLen: 6, infill: 0.25, ams: false, mode: 'assembled', isolate: null,
+    // Baked into the 3MF so the slicer opens with them already set.
+    layerHeight: 0.2, wallLoops: 6, topLayers: 10, infillPattern: 'gyroid',
     build: 'solid',                 // 'solid' | 'deck'
     bike: true,                     // scale reference in the viewport
-    reserveTower: true,             // leave the purge/calibration square free
+    reserveTower: true,             // leave purge tower + cali strip free
     colours: ['#FF2E88', '#25E3D8', '#FFE14D', '#1A1728'],
     paint: 0
   });
@@ -160,8 +171,19 @@
              'to wick in, tight enough that the seam mostly closes. Go below ' +
              '0.10 only if your printer is well dialled in.' }
     ]},
+    { group:'Print settings', custom:'pattern', items:[
+      { k:'layerHeight', label:'Layer height', min:0.08, max:0.32, step:0.02, unit:'mm',
+        hint:'Baked into the 3MF. On a deck build nothing printed is a riding ' +
+             'surface, so 0.28 costs nothing you can see and halves the time.' },
+      { k:'wallLoops', label:'Walls', min:2, max:8, step:1, unit:'',
+        hint:'Anything he stands on wants at least 3.' },
+      { k:'topLayers', label:'Top layers', min:3, max:16, step:1, unit:'',
+        hint:'The pinhole fix. The low end of a solid ramp is nearly flat over ' +
+             'sparse infill and needs about 10; deck parts are not riding ' +
+             'surfaces and are fine at 6.' },
+      { k:'infill', label:'Infill', min:0.05, max:0.4, step:0.01, unit:'%', pct:true }
+    ]},
     { group:'Estimate', items:[
-      { k:'infill', label:'Infill', min:0.05, max:0.4, step:0.01, unit:'%', pct:true },
       { k:'flow', label:'Average flow', min:2, max:25, step:0.5, unit:'mm\u00b3/s',
         hint:'Set from your printer, roughly. Slice one plate and nudge this ' +
              'until the time matches \u2014 everything else then follows.' }
@@ -340,7 +362,8 @@
     } else {
       result = BR.build(state);
       result.estimate = BR.estimate(result.total, {
-        infill: state.infill, flow: state.flow, plates: result.tiles.length
+        infill: state.infill, flow: state.flow, plates: result.tiles.length,
+        topLayers: state.topLayers
       });
     }
     applyVisibility();
@@ -745,6 +768,40 @@
   }
 
   // -------------------------------------------------------------- controls --
+  var patternChips = null;
+  var PATTERNS = [
+    { v:'gyroid',    label:'Gyroid' },
+    { v:'grid',      label:'Grid' },
+    { v:'honeycomb', label:'Honeycomb' },
+    { v:'cubic',     label:'Cubic' }
+  ];
+  // Gyroid supports the skin in every direction, which is what stops the low
+  // end of the ramp pinholing. The others are here because the setting travels
+  // into the 3MF and you may want something else for a deck part.
+  function patternPicker() {
+    var wrap = el('div', 'ctrl');
+    var top = el('div', 'ctrl-top');
+    top.appendChild(el('label', null, 'Infill pattern'));
+    wrap.appendChild(top);
+    var chips = el('div', 'chips');
+    patternChips = [];
+    PATTERNS.forEach(function (o) {
+      var c = el('button', 'chip paint', o.label);
+      c.type = 'button';
+      c.setAttribute('aria-pressed', String(state.infillPattern === o.v));
+      c.addEventListener('click', function () {
+        state.infillPattern = o.v;
+        patternChips.forEach(function (q) {
+          q.el.setAttribute('aria-pressed', String(q.v === o.v));
+        });
+      });
+      patternChips.push({ el: c, v: o.v });
+      chips.appendChild(c);
+    });
+    wrap.appendChild(chips);
+    return wrap;
+  }
+
   var bedInputs = null, paintSync = null;
 
   function printerPicker() {
@@ -918,6 +975,7 @@
       g.appendChild(el('h2', null, grp.group));
       if (grp.custom === 'printer') g.appendChild(printerPicker());
       if (grp.custom === 'shape') g.appendChild(shapePicker());
+      if (grp.custom === 'pattern') g.appendChild(patternPicker());
       grp.items.forEach(function (it) {
         var c = el('div', 'ctrl');
         var top = el('div', 'ctrl-top');
@@ -1082,6 +1140,12 @@
     d1.type = 'button';
     d1.innerHTML = 'Download all tiles <span class="k">.zip</span>';
     d1.addEventListener('click', downloadZip);
+    var dk = el('button', 'btn primary');
+    dk.type = 'button';
+    dk.id = 'btn-kit';
+    dk.innerHTML = 'Download module kit <span class="k">.3mf</span>';
+    dk.title = 'Up, flat and down together in one project';
+    dk.addEventListener('click', downloadKit);
     var d0 = el('button', 'btn primary');
     d0.type = 'button';
     d0.innerHTML = 'Download project <span class="k">.3mf</span>';
@@ -1096,7 +1160,8 @@
     d2.type = 'button';
     d2.innerHTML = 'Download OpenSCAD source <span class="k">.scad</span>';
     d2.addEventListener('click', downloadScad);
-    ag.appendChild(d0); ag.appendChild(d3); ag.appendChild(d1); ag.appendChild(d2);
+    ag.appendChild(dk); ag.appendChild(d0); ag.appendChild(d3);
+    ag.appendChild(d1); ag.appendChild(d2);
     host.appendChild(ag);
 
     var f = el('p', 'foot');
@@ -1135,6 +1200,10 @@
         if (it._el) it._el.style.display = on ? '' : 'none';
       });
     });
+    var kb = document.querySelector('#btn-kit');
+    if (kb) kb.style.display =
+      (state.shape === 'rise' || state.shape === 'flat' || state.shape === 'fall')
+        ? '' : 'none';
     ['#grp-spikes', '#grp-decal', '#grp-colour'].forEach(function (sel) {
       var n = document.querySelector(sel);
       if (n) n.style.display = deck ? 'none' : '';
@@ -1339,26 +1408,54 @@
 
   // Every part that gets printed, moved to the origin with its footprint, so
   // the packer can lay plates out.
-  function printableParts() {
-    var out = [];
+  // Printable parts for any build, normalised to the origin with a footprint so
+  // the packer can lay them out. `prefix` tags which module a part belongs to
+  // in a kit, where three modules contribute a rib_00 each.
+  function partsOf(res, isDeck, prefix, spikes) {
+    var out = [], pre = prefix ? prefix + '__' : '';
     function add(name, tris) {
       var m = BR.measure(tris), t = tris.slice(), i;
       for (i = 0; i < t.length; i += 3) {
         t[i] -= m.min[0]; t[i + 1] -= m.min[1]; t[i + 2] -= m.min[2];
       }
-      out.push({ name: name, tris: t, size: m.size });
+      out.push({ name: pre + name, tris: t, size: m.size });
     }
-    if (state.build === 'deck') {
-      var d = result.deck;
+    if (isDeck) {
+      var d = res.deck;
       d.ribs.forEach(function (b) { add(b.name, b.tris); });
       d.strips.forEach(function (b) { add(b.name, b.tris); });
       d.channels.forEach(function (b) { add(b.name, b.tris); });
       d.thresholds.forEach(function (b) { add(b.name, b.tris); });
     } else {
-      result.tiles.forEach(function (t) { add(t.name, t.tris); });
-      if (state.spikeLen && result.spikes)
-        add('spike_x' + result.spikes, BR.spikeMesh(state));
+      res.tiles.forEach(function (t) { add(t.name, t.tris); });
+      if (spikes) add('spike_x' + spikes, BR.spikeMesh(res.params));
     }
+    return out;
+  }
+
+  function printableParts() {
+    return partsOf(result, state.build === 'deck', null,
+                   state.spikeLen && result.spikes);
+  }
+
+  // A whole kit: up, flat and down together, so one file prints the lot. Same
+  // width, height and taper as the current ramp -- only the shape changes, and
+  // the length applies to each module, so the assembled run is three times it.
+  function kitParts() {
+    var out = [];
+    [['up', 'rise'], ['flat', 'flat'], ['down', 'fall']].forEach(function (m) {
+      var cfg = Object.assign({}, state, { shape: m[1] });
+      if (state.build === 'deck') {
+        var d = DK.build({ hillLength: state.hillLength, hillWidth: state.hillWidth,
+                           hillHeight: state.hillHeight, humps: 1,
+                           crestFlat: 0, shape: m[1],
+                           bedX: state.bedX, bedY: state.bedY });
+        out = out.concat(partsOf({ deck: d }, true, m[0], 0));
+      } else {
+        var r = BR.build(cfg);
+        out = out.concat(partsOf(r, false, m[0], 0));
+      }
+    });
     return out;
   }
 
@@ -1367,6 +1464,18 @@
   // inside the part of the format that is actually specified.
   // The printer is identified by its bed size, the same way syncPrinter does it,
   // so a custom bed simply gets no keep-outs.
+  function printSettings() {
+    return { layerHeight: state.layerHeight, wallLoops: state.wallLoops,
+             topLayers: state.topLayers, bottomLayers: 3,
+             infill: state.infill, infillPattern: state.infillPattern };
+  }
+
+  // More than one filament on the plate: AMS mode splits each decal into its
+  // own body precisely so you can assign it a different filament.
+  function multicolour() {
+    return !!(state.ams && state.decal && state.decal !== 'none');
+  }
+
   function keepOuts() {
     var hit = null;
     PRINTERS.forEach(function (pr) {
@@ -1375,13 +1484,30 @@
     });
     if (!hit || !hit.exclude) return [];
     var out = hit.exclude.slice();
-    if (state.reserveTower) out.push(TOWER);
+    if (state.reserveTower) out.push([0, 0, state.bedX, CALI_DEPTH]);
+    // The prime tower is only printed on a plate that changes filament, which
+    // here means AMS bodies with decals on them. Reserving it unconditionally
+    // holds back 35 mm of bed for something that never prints, and it caps the
+    // usable depth at 191.6 mm -- a 200 mm tile then has nowhere legal to go,
+    // and the packer used to drop it at 0,0, on top of the very areas these
+    // keep-outs exist to protect.
+    if (multicolour()) out.push(TOWER);
     return out;
   }
 
-  function packedPlates() {
-    var parts = printableParts();
-    return TMF.pack(parts, state.bedX, state.bedY, 6, keepOuts()).map(function (pl) {
+  function packedPlates(parts) {
+    var packed = TMF.pack(parts || printableParts(), state.bedX, state.bedY, 6,
+                          keepOuts());
+    // A part with nowhere legal to go is placed at 0,0 -- inside the keep-outs.
+    // Shipping that silently is worse than saying so, because it looks fine in
+    // the file and fails on the plate.
+    if (packed.unplaceable.length) {
+      window.alert('These parts do not fit the bed with the reserved areas ' +
+        'kept clear, so they have been left at the front-left corner and will ' +
+        'overlap them:\n\n  ' + packed.unplaceable.join('\n  ') +
+        '\n\nTurn off Purge area, or reduce the width, and download again.');
+    }
+    return packed.map(function (pl) {
       return pl.items.map(function (it) {
         return { name: it.part.name, tris: it.part.tris, rot: it.rot,
                  at: [it.at[0] + (it.rot ? it.part.size[1] : 0), it.at[1]] };
@@ -1391,9 +1517,19 @@
 
   // Every plate in one Bambu project, which is what you actually want to open.
   function downloadProject() {
-    var plates = packedPlates();
-    TMF.bambuProject(plates, state.bedX).then(function (buf) {
+    TMF.bambuProject(packedPlates(), state.bedX, printSettings()).then(function (buf) {
       save(new Blob([buf], { type: 'model/3mf' }), slug() + '.3mf');
+    });
+  }
+
+  // Up, flat and down in one project. Part names carry their module, because
+  // all three contribute a rib_00 and you need to know which pile it goes in.
+  function downloadKit() {
+    var parts = kitParts();
+    TMF.bambuProject(packedPlates(parts), state.bedX, printSettings()).then(function (buf) {
+      save(new Blob([buf], { type: 'model/3mf' }),
+           'little-ripper-module-kit-' + Math.round(state.hillWidth) + 'x' +
+           Math.round(state.hillHeight) + '.3mf');
     });
   }
 

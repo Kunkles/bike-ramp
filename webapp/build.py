@@ -25,6 +25,7 @@ for token, text in [
     ("{{CSS}}", (HERE / "style.css").read_text()),
     ("{{GEOM}}", (HERE / "geom.js").read_text()),
     ("{{DECK}}", (HERE / "deck.js").read_text()),
+    ("{{PROFILE}}", (HERE / "bambu_profile.json").read_text()),
     ("{{THREEMF}}", (HERE / "threemf.js").read_text()),
     ("{{APP}}", (HERE / "app.js").read_text()),
     ("{{SCAD}}", json.dumps((ROOT / "bikeramp.scad").read_text())),

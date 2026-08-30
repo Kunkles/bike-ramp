@@ -1,3 +1,12 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# 3MF debugging controls built from a saved Bambu project -- they carry the
+# account's DesignerUserId, and the repo publishes docs/ to Pages.
+modules-test/A_plates_only.3mf
+modules-test/B_settings_only.3mf
+modules-test/C_rezipped_yours.3mf
+modules-test/D_your_file_my_meshes.3mf
+modules-test/kit_plate_1_of_1.3mf
+modules-test/module_kit_*.3mf
