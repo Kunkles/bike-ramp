@@ -407,10 +407,24 @@
   // 307 mm stride, three across, rows running in -y, on a 256 mm bed. That
   // stride is the one empirical constant; the plate assignment below is
   // explicit, so it is what Studio actually reads.
-  var PLATE_COLS = 3;
-  function plateOrigin(n, bed) {
-    var stride = bed + 57, col = n % PLATE_COLS, row = Math.floor(n / PLATE_COLS);
-    return [col * stride, -row * stride];
+  // Studio decides the plate grid itself, and an object is on plate N only if
+  // it sits inside where Studio put plate N. Both halves are lifted from its
+  // source rather than measured off one saved project:
+  //
+  //   PartPlate.hpp  compute_colum_count()  -- columns from sqrt(plate count)
+  //   PartPlate.cpp  plate_stride_x/y()     -- plate size * (1 + 1/5)
+  //
+  // A fixed 3 columns and a stride of bed+57 agreed with this for 6 plates by
+  // coincidence and for very little else; a 24-plate kit landed three columns
+  // wide against Studio's five, so two thirds of it fell off the grid.
+  function plateCols(n) {
+    var v = Math.sqrt(n), r = Math.round(v);
+    return v > r ? r + 1 : r;
+  }
+  var PLATE_GAP = 1 / 5;                     // LOGICAL_PART_PLATE_GAP
+  function plateOrigin(n, cols, bedW, bedD) {
+    var col = n % cols, row = Math.floor(n / cols);
+    return [col * bedW * (1 + PLATE_GAP), -row * bedD * (1 + PLATE_GAP)];
   }
 
   function modelSettings(plates) {
@@ -550,10 +564,12 @@
     return out.join('');
   }
 
-  function bambuProject(plates, bed, settings) {
-    var flat = [];
+  // bedW/bedD are the printer's NOMINAL plate size -- what Studio draws and
+  // strides by -- not the reduced area the packer arranges parts inside.
+  function bambuProject(plates, bedW, bedD, settings) {
+    var flat = [], cols = plateCols(plates.length);
     plates.forEach(function (pl, pi) {
-      var org = plateOrigin(pi, bed);
+      var org = plateOrigin(pi, cols, bedW, bedD);
       pl.forEach(function (o) {
         flat.push({ name: o.name, tris: o.tris, rot: o.rot,
                     at: [org[0] + o.at[0], org[1] + o.at[1], 0] });

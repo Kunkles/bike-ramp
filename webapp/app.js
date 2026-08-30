@@ -1517,7 +1517,8 @@
 
   // Every plate in one Bambu project, which is what you actually want to open.
   function downloadProject() {
-    TMF.bambuProject(packedPlates(), state.bedX, printSettings()).then(function (buf) {
+    TMF.bambuProject(packedPlates(), state.bedX + BED_MARGIN,
+                     state.bedY + BED_MARGIN, printSettings()).then(function (buf) {
       save(new Blob([buf], { type: 'model/3mf' }), slug() + '.3mf');
     });
   }
@@ -1526,7 +1527,8 @@
   // all three contribute a rib_00 and you need to know which pile it goes in.
   function downloadKit() {
     var parts = kitParts();
-    TMF.bambuProject(packedPlates(parts), state.bedX, printSettings()).then(function (buf) {
+    TMF.bambuProject(packedPlates(parts), state.bedX + BED_MARGIN,
+                     state.bedY + BED_MARGIN, printSettings()).then(function (buf) {
       save(new Blob([buf], { type: 'model/3mf' }),
            'little-ripper-module-kit-' + Math.round(state.hillWidth) + 'x' +
            Math.round(state.hillHeight) + '.3mf');
