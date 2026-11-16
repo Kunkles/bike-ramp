@@ -49,8 +49,10 @@ trough while the other is on a crest, they cancel, and it feels flat.
 | `threshold_x2` | end run-ups | **2** |
 
 Ribs are **not** interchangeable. Print them standing on edge as oriented; base
-strips and channels print flat. 3 walls, 25% gyroid, 6 top layers — none of
-these is a riding surface.
+strips and channels print flat. 3 walls, 15% adaptive cubic, 6 top layers, **no
+supports** — none of these is a riding surface, and support material in a
+channel groove is plywood that will not slide in. Sliced in Bambu Studio, the
+frame for a 920 × 330 × 90 ramp is 36 h and 1.3 kg on 4 plates.
 
 ## Plywood
 

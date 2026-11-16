@@ -79,21 +79,36 @@ most expensive; its real time and weight tell you what the whole set costs.
 | Setting | Value |
 |---|---|
 | Material | **PLA indoors. PETG or ASA if it ever lives in a garage, car, or sun** |
-| Layer height | 0.28 mm (0.4 nozzle) |
-| Wall loops | 3 |
-| Top / bottom shells | **10 top**, 4 bottom |
-| Infill | **25% gyroid** |
+| Layer height | 0.2 mm (0.4 nozzle) |
+| Wall loops | 6 |
+| Top / bottom shells | **10 top**, 3 bottom |
+| Infill | **15% adaptive cubic**, combined every 2 layers |
 | Supports | none — every tile prints flat side down, no overhangs |
 | Brim | yes, ~5 mm |
 
-**Why 10 top layers and 25% infill.** The low end of the ramp is a nearly flat
-surface sitting over sparse infill, which is the classic case for pinholes in
-the top skin — it sags between infill lines before it closes. This is a slicing
-symptom, not a hole in the model: the mesh there is solid and closed. 25% infill
-puts a support roughly every 1.7 mm instead of 2.8 mm, and 10 top layers give
-the skin 2.8 mm to close in. Turn on *Ensure vertical shell thickness* as well.
-If it still shows, drop to 0.2 mm layers — the surface is shallow, so thinner
-layers put far more material under the skin per millimetre of run.
+These are what the Bambu project download opens with. They come from slicing
+the Medium ramp (920 × 330 × 90, 8 plates) in Bambu Studio itself:
+
+| | time | filament |
+|---|---|---|
+| 25% gyroid (the old default) | 168 h | 5.46 kg |
+| 25% gyroid, combined infill | 109 h | 5.11 kg |
+| 25% adaptive cubic, combined | 68 h | 3.61 kg |
+| **15% adaptive cubic, combined** | **63 h** | **3.26 kg** |
+
+Gyroid is all short curved moves, so the printer never gets up to speed; that
+alone was about 60 hours. Adaptive cubic keeps its density next to every
+surface and opens up only deep in the core, where a ramp sitting on the ground
+has the most margin. Walls barely move the total (6 → 3 saves about 4 h), and
+they are what the dovetails are made of, so they stay at 6.
+
+**Why 10 top layers.** The low end of the ramp is a nearly flat surface sitting
+over sparse infill, which is the classic case for pinholes in the top skin — it
+sags between infill lines before it closes. This is a slicing symptom, not a
+hole in the model: the mesh there is solid and closed. **The 15% figure is
+unproven for this** — the earlier pinholes were fixed at a higher density. Print
+a low tile first and look at the skin; if it pinholes, raise infill to 25%, and
+keep *Ensure vertical shell thickness* on.
 
 Raising **Toe thickness** does *not* fix this, and slightly works against it: a
 thicker toe shrinks the zone that is thin enough to print 100% solid, exposing

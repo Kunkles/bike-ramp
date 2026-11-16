@@ -122,9 +122,9 @@
     // because several machines share a bed size and differ in what they keep
     // clear, so the size alone cannot say which one you meant.
     printer: 0,
-    spikeLen: 6, infill: 0.25, ams: false, mode: 'assembled', isolate: null,
+    spikeLen: 6, infill: 0.15, ams: false, mode: 'assembled', isolate: null,
     // Baked into the 3MF so the slicer opens with them already set.
-    layerHeight: 0.2, wallLoops: 6, topLayers: 10, infillPattern: 'gyroid',
+    layerHeight: 0.2, wallLoops: 6, topLayers: 10, infillPattern: 'adaptivecubic',
     build: 'solid',                 // 'solid' | 'deck'
     bike: true,                     // scale reference in the viewport
     reserveTower: true,             // leave purge tower + cali strip free
@@ -799,14 +799,17 @@
   // -------------------------------------------------------------- controls --
   var patternChips = null;
   var PATTERNS = [
+    { v:'adaptivecubic', label:'Adaptive cubic' },
     { v:'gyroid',    label:'Gyroid' },
     { v:'grid',      label:'Grid' },
     { v:'honeycomb', label:'Honeycomb' },
     { v:'cubic',     label:'Cubic' }
   ];
-  // Gyroid supports the skin in every direction, which is what stops the low
-  // end of the ramp pinholing. The others are here because the setting travels
-  // into the 3MF and you may want something else for a deck part.
+  // Adaptive cubic keeps the chosen density next to every surface and opens
+  // up only deep in the core. Sliced in Bambu Studio on the Medium ramp it is
+  // 63 h and 3.3 kg against gyroid's 168 h and 5.5 kg at the old 25% -- gyroid
+  // is all short curved moves, so the printer never reaches speed. The others
+  // are here because the setting travels into the 3MF.
   function patternPicker() {
     var wrap = el('div', 'ctrl');
     var top = el('div', 'ctrl-top');
@@ -1222,10 +1225,13 @@
     host.appendChild(ag);
 
     var f = el('p', 'foot');
-    f.innerHTML = 'Slice with 3 walls, <strong>10 top</strong> / 4 bottom layers, ' +
-      '<strong>25% gyroid</strong>, no supports, a 5&nbsp;mm brim. The high top ' +
-      'shell is not optional: the low end of the ramp is nearly flat over sparse ' +
-      'infill and pinholes in the skin at the usual 6 / 15%. ' +
+    f.innerHTML = 'The project .3mf opens with its settings: PLA, ' +
+      '<strong>10 top layers</strong>, <strong>15% adaptive cubic</strong> with ' +
+      'combined infill, no supports. Slicing the STLs yourself, match those. ' +
+      'The high top shell is not optional: the low end of the ramp is nearly ' +
+      'flat over sparse infill and pinholes in the skin at the usual 6 layers. ' +
+      'If it still pinholes, raise infill to 25% \u2014 about 5&nbsp;h and ' +
+      '0.35&nbsp;kg more on a medium ramp. ' +
       '<strong>PLA indoors only</strong> \u2014 it sags ' +
       'in a hot garage or a sunny car; use PETG or ASA outdoors.';
     host.appendChild(f);
@@ -1319,16 +1325,23 @@
         ' mm3/s average, plus 6 min a plate',
       '            (rough -- slice one plate to confirm)', '',
       'Slicing',
-      '  0.28 mm layers, 3 walls, 10 top / 4 bottom layers, 25% gyroid.',
+      '  The Bambu project (.3mf) opens with these already set:',
+      '  ' + state.layerHeight + ' mm layers, ' + state.wallLoops + ' walls, ' +
+        state.topLayers + ' top / 3 bottom layers, ' +
+        Math.round(state.infill * 100) + '% ' + state.infillPattern +
+        ', combined infill, no supports, PLA.',
+      '  Slicing the STLs yourself, match them.',
       '',
-      '  Those last two are higher than the usual defaults for a reason. The low',
-      '  end of the ramp is a nearly flat surface over sparse infill, which is',
-      '  the classic case for pinholes in the top skin -- the skin sags between',
-      '  infill lines before it closes. 25% infill puts a support every ~1.7 mm',
-      '  instead of ~2.8 mm, and 10 top layers give it 2.8 mm to close in.',
-      '  Also turn on Ensure vertical shell thickness. If it still shows, drop to',
-      '  0.2 mm layers: the surface is shallow, so thinner layers put far more',
-      '  material under the skin per millimetre of run.',
+      '  Adaptive cubic at 15% rather than gyroid at 25%: sliced on a medium',
+      '  ramp that is 63 h and 3.3 kg instead of 168 h and 5.5 kg. Gyroid is all',
+      '  short curved moves, so the printer never gets up to speed.',
+      '',
+      '  10 top layers is higher than usual for a reason. The low end of the',
+      '  ramp is a nearly flat surface over sparse infill, the classic case for',
+      '  pinholes in the top skin -- it sags between infill lines before it',
+      '  closes. Print a low tile first and look at the skin. If it pinholes,',
+      '  raise infill to 25% (about 5 h and 0.35 kg more on a medium ramp), and',
+      '  keep Ensure vertical shell thickness on.',
       '  No supports needed. Add a ~5 mm brim; the footprints are broad and flat.',
       '  PLA indoors only. It softens around 55-60 C, so a hot garage or a sunny',
       '  car will deform it. Use PETG or ASA if it lives outside.', '',
@@ -1441,7 +1454,8 @@
       '  2 thresholds from threshold_x2.stl.',
       '  Stand the ribs on edge as oriented, so screws drive into the layers',
       '  rather than between them. Brim them; they are thin walls.',
-      '  3 walls, 25% gyroid, 6 top layers. These are not riding surfaces.',
+      '  3 walls, 15% adaptive cubic, 6 top layers, no supports. These are not',
+      '  riding surfaces.',
       '',
       'ASSEMBLE',
       '  Mark rib centrelines on the underside of the ply, from one end (mm):',
@@ -1709,6 +1723,13 @@
         if (state.build === b.dataset.build) return;
         state.build = b.dataset.build;
         state.isolate = null;
+        // The two builds want different shells, and the project bakes whatever
+        // these controls say. A solid tile is a riding surface with dovetails
+        // cut into its walls; nothing in a deck frame is either, and at 6 / 10
+        // it would print well over what its instructions quote.
+        state.wallLoops = state.build === 'deck' ? 3 : 6;
+        state.topLayers = state.build === 'deck' ? 6 : 10;
+        syncInputs();
         document.querySelectorAll('[data-build]').forEach(function (o) {
           o.setAttribute('aria-pressed', String(o === b));
         });

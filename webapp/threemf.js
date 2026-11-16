@@ -431,6 +431,15 @@
     return [col * bedW * (1 + PLATE_GAP), -row * bedD * (1 + PLATE_GAP)];
   }
 
+  // Which of the profile's filaments the parts are assigned to. The saved
+  // profile lists ABS, PLA Basic, PLA Matte in that order, and a project that
+  // opens with every part on slot 1 opens set up to print ABS. Reordering the
+  // list is not safe to do by hand -- nozzle temperature and a few dozen other
+  // settings are stored per filament AND per nozzle variant, at different
+  // lengths -- so the profile stays exactly as Studio wrote it and the parts
+  // point at the PLA slot instead.
+  var DEFAULT_FILAMENT = 2;
+
   function modelSettings(plates) {
     var out = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'], id = 2;
     var ids = [];
@@ -439,7 +448,7 @@
       pl.forEach(function (o) {
         out.push('  <object id="' + id + '">\n' +
                  '    <metadata key="name" value="' + esc(o.name) + '"/>\n' +
-                 '    <metadata key="extruder" value="1"/>\n' +
+                 '    <metadata key="extruder" value="' + DEFAULT_FILAMENT + '"/>\n' +
                  '    <part id="' + (id - 1) + '" subtype="normal_part">\n' +
                  '      <metadata key="name" value="' + esc(o.name) + '"/>\n' +
                  '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>\n' +
@@ -484,7 +493,15 @@
     d.top_shell_layers = String(s.topLayers);
     d.bottom_shell_layers = String(s.bottomLayers || 3);
     d.sparse_infill_density = Math.round(s.infill * 100) + '%';
-    d.sparse_infill_pattern = s.infillPattern || 'gyroid';
+    d.sparse_infill_pattern = s.infillPattern || 'adaptivecubic';
+    // Sparse infill every second layer at double height: same pattern and
+    // spacing under the skin, about a third less time in it.
+    d.infill_combination = s.combineInfill === false ? '0' : '1';
+    // The saved profile has tree supports on. Nothing here needs them, they
+    // would fill the deck's plywood grooves, and on a plate of deck parts the
+    // trees from one part reach into the next and Studio refuses to slice --
+    // "gcode path conflicts".
+    d.enable_support = '0';
     d.ensure_vertical_shell_thickness = 'enabled';
     d.from = 'project';
     d.name = 'project_settings';
