@@ -254,7 +254,11 @@
         var b = boxOf(list[i], dx, dy);
         if (b[0] < -1e-9 || b[1] < -1e-9) return false;
         if (b[2] > bedX + 1e-9 || b[3] > bedY + 1e-9) return false;
-        if (clashes(b[0], b[1], b[2] - b[0], b[3] - b[1])) return false;
+        // Keep the packing gap off a keep-out as well as off it: the packer
+        // does, and centring used to slide a part back until it touched.
+        // Studio then refuses to slice -- "too close to exclusion area".
+        if (clashes(b[0] - g, b[1] - g, b[2] - b[0] + 2 * g, b[3] - b[1] + 2 * g))
+          return false;
       }
       return true;
     }
