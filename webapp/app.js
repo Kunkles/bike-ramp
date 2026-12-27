@@ -202,14 +202,12 @@
     ]},
     { group:'Print settings', custom:'pattern', items:[
       { k:'layerHeight', label:'Layer height', min:0.08, max:0.32, step:0.02, unit:'mm',
-        hint:'Baked into the 3MF. On a deck build nothing printed is a riding ' +
-             'surface, so 0.28 costs nothing you can see and halves the time.' },
+        hint:'Baked into the 3MF.' },
       { k:'wallLoops', label:'Walls', min:2, max:8, step:1, unit:'',
         hint:'Anything he stands on wants at least 3.' },
       { k:'topLayers', label:'Top layers', min:3, max:16, step:1, unit:'',
         hint:'The pinhole fix. The low end of a solid ramp is nearly flat over ' +
-             'sparse infill and needs about 10; deck parts are not riding ' +
-             'surfaces and are fine at 6.' },
+             'sparse infill and needs about 10.' },
       { k:'infill', label:'Infill', min:0.05, max:0.4, step:0.01, unit:'%', pct:true }
     ]},
     { group:'Estimate', items:[
@@ -307,12 +305,8 @@
   // Highest the wheel can sit without cutting into the surface -- the same
   // envelope a real wheel rolls on, so it bridges crests instead of dipping in.
   function surfaceAt(x) {
-    if (state.build === 'deck') {
-      var d = result.deck, L = d.params.hillLength;
-      if (x < 0 || x > L) return 0;
-      return Math.max(d.params.baseH, window.BikeRampDeck.ribTop(d.params, x))
-             + d.params.sheet;
-    }
+    if (state.build === 'deck')
+      return x < 0 || x > DK.SIZE.hillLength ? 0 : DK.top(x);
     var p = result.params;
     if (x < 0 || x > p.hillLength) return 0;
     return BR.profX(p, x);
@@ -328,7 +322,7 @@
 
   function bikeMesh() {
     var m = meshOf(), lm = meshOf();
-    var L = (state.build === 'deck' ? result.deck.params.hillLength : state.hillLength);
+    var L = result.params.hillLength;
     var xr = Math.max(0, L * 0.5 - BIKE.base * 0.5);      // straddling the middle
     var zr = wheelCentre(xr), zf = wheelCentre(xr + BIKE.base);
     var ang = Math.atan2(zf - zr, BIKE.base);
@@ -353,7 +347,7 @@
     function place(src, out) {
       for (var i = 0; i < src.length; i += 3) {
         var x = src[i], y = src[i+1], z = src[i+2];
-        out.push(xr + x*ca - z*sa, y + state.hillWidth/2, zr + x*sa + z*ca);
+        out.push(xr + x*ca - z*sa, y + result.params.hillWidth/2, zr + x*sa + z*ca);
       }
     }
     var body = [], label = [];
@@ -364,24 +358,18 @@
   }
 
   // ------------------------------------------------------------- geometry ---
-  // Deck-on-ribs. Only the ribs and thresholds are printed; the plywood is
-  // drawn so the ramp reads as the finished thing rather than a bare frame.
+  // The plywood ramp. One tested size, so only the printer matters here. The
+  // plywood is drawn so the ramp reads as the finished thing.
   function rebuildDeck() {
-    var d = DK.build({ hillLength: state.hillLength, hillWidth: state.hillWidth,
-                       hillHeight: state.hillHeight, humps: state.humps,
-                       crestFlat: state.crestFlat, shape: state.shape,
-                       bedX: state.bedX, bedY: tileBedY() });
-    var ps = DK.parts(d);
-    var tiles = ps.map(function (q, i) {
+    var d = DK.build();
+    var tiles = DK.parts(d).map(function (q, i) {
       return { name: q.name, tris: q.tris, i: i, j: 0, ci: q.ci, flat: true,
-               kind: q.kind, dir: q.dir, sheet: !!q.sheet, m: BR.measure(q.tris) };
+               kind: q.kind, out: q.out, sheet: !!q.sheet, m: BR.measure(q.tris) };
     });
-    var e = DK.estimate(d, { infill: state.infill, flow: state.flow });
     result = {
       params: Object.assign({}, state, d.params), deck: d, tiles: tiles,
       tiling: { nx: tiles.length, ny: 1, px: d.params.hillLength, py: d.params.hillWidth },
-      total: BR.measure(d.ribs.length ? d.ribs[0].placed : d.sheetTris),
-      spikes: 0, estimate: e
+      spikes: 0, estimate: DK.estimate(state.flow)
     };
   }
 
@@ -406,13 +394,9 @@
 
   function tileOffset(t) {
     if (state.mode !== 'exploded' || t.ghost) return [0, 0, 0];
-    // The deck frame explodes along the way it goes together: ribs lift off
-    // the base ladder so the mortises show, ends slide clear of the run.
-    if (t.kind) {
-      if (t.kind === 'rib') return [0, 0, 70];
-      if (t.kind === 'end') return [(t.dir || 1) * 90, 0, 0];
-      return [0, 0, 0];
-    }
+    // The frame comes apart the way it goes together: sides and end ramps
+    // slide out, ribs lift clear.
+    if (t.out) return t.out;
     var g = 55, tl = result.tiling;
     return [(t.i - (tl.nx - 1) / 2) * g, (t.j - (tl.ny - 1) / 2) * g, 0];
   }
@@ -709,39 +693,42 @@
   function slopeWord(d) {
     return d < 9 ? 'very gentle' : d < 15 ? 'gentle' : d < 21 ? 'moderate' : 'steep for a toddler';
   }
+  // Parts that cannot lie flat on this bed, either way round.
+  function deckTooBig(d) {
+    return d.parts.filter(function (q) {
+      var a = BR.measure(q.tris).size;
+      return !((a[0] <= state.bedX && a[1] <= state.bedY) ||
+               (a[1] <= state.bedX && a[0] <= state.bedY));
+    });
+  }
   function deckReadouts() {
-    var r = result, e = r.estimate, d = r.deck;
-    var printed = r.tiles.filter(function (t) { return !t.sheet; });
-    var big = printed.reduce(function (m, t) {
-      return t.m.size[2] > m.m.size[2] ? t : m; }, printed[0]);
-    var sl = 0, L = d.params.hillLength, q;
-    for (q = 0; q <= 200; q++) {
-      var x = L * q / 200, g = (DK.prof(d.params, x + 0.5) - DK.prof(d.params, x - 0.5)) / 1;
-      sl = Math.max(sl, Math.abs(Math.atan(g) * 180 / Math.PI));
-    }
+    var d = result.deck, e = result.estimate, p = d.params, sl = 0, x;
+    var big = d.parts.map(function (q) { return BR.measure(q.tris).size; })
+      .reduce(function (m, a) { return a[0] > m[0] ? a : m; });
+    var over = deckTooBig(d).length;
+    for (x = 0; x <= p.hillLength; x += 2)
+      sl = Math.max(sl, Math.atan(DK.slope(x)) * 180 / Math.PI);
     $('#ro-tiles-label').textContent = 'Printed parts';
-    $('#ro-tiles').innerHTML = printed.length +
-      '<span class="sub">' + d.ribs.length + ' ribs, ' + d.strips.length +
-      ' base, ' + d.channels.length + ' channel, 2 ends</span>';
-    $('#ro-largest-label').textContent = 'Largest part';
-    $('#ro-largest').innerHTML = big.m.size.map(function (v) { return Math.round(v); })
-      .join(' \u00d7 ') + '<span class="sub">mm</span>';
+    $('#ro-tiles').innerHTML = d.count +
+      '<span class="sub">4 ends, 6 rails, 12 rib halves, 4 splices</span>';
+    $('#ro-largest-label').textContent = 'Longest part';
+    $('#ro-largest').innerHTML =
+      big.map(function (v) { return Math.round(v); }).join(' \u00d7 ') +
+      ' <span class="tag ' + (over ? 'crit' : 'ok') + '">' +
+      (over ? 'too big for this bed' : 'fits') + '</span>';
     $('#ro-slope-label').textContent = 'Max slope';
     $('#ro-slope').innerHTML = sl.toFixed(1) + '\u00b0' +
       '<span class="sub">' + slopeWord(sl) + '</span>';
-    // Square sides: the platform is the deck between the channels, and the
-    // channel lip is a kerb rather than a slope to run off.
-    var dflat = d.sheet.y1 - d.sheet.y0 - 2 * d.params.grooveDepth;
-    $('#ro-flat').innerHTML = Math.round(dflat) +
-      '<span class="sub">mm, ' + d.params.channelCap + 'mm kerb</span>';
+    $('#ro-flat').innerHTML = p.between +
+      '<span class="sub">mm, ' + p.kerb + ' mm lip</span>';
     $('#ro-filament').innerHTML = (e.grams / 1000).toFixed(2) +
-      '<span class="sub">kg</span>';
+      '<span class="sub">kg PETG</span>';
     $('#ro-time').innerHTML = '\u2248' + Math.round(e.hours) + '<span class="sub">h</span>';
     $('#ro-spikes-label').textContent = 'Plywood';
-    $('#ro-spikes').innerHTML = Math.round(d.sheet.length) + '\u00d7' +
-      Math.round(d.sheet.width) + '<span class="sub">\u00d7 1/8 in</span>';
-    $('#vp-dims').textContent = Math.round(d.params.hillLength) + ' \u00d7 ' +
-      Math.round(d.params.hillWidth) + ' \u00d7 ' + Math.round(d.params.hillHeight) + ' mm';
+    $('#ro-spikes').innerHTML = d.sheet.length + '\u00d7' + d.sheet.width +
+      '<span class="sub">\u00d7 1/8 in</span>';
+    $('#vp-dims').textContent = p.hillLength + ' \u00d7 ' + p.hillWidth +
+      ' \u00d7 ' + p.hillHeight + ' mm';
   }
 
   function renderReadouts() {
@@ -783,7 +770,7 @@
       b.setAttribute('aria-pressed', String(state.isolate === t.name));
       b.appendChild(el('span', 'n', t.name.replace('tile_', '')));
       b.appendChild(el('span', 'd', t.m.size.map(function (v) { return Math.round(v); })
-        .join('\u00d7') + '  ' + (t.sheet ? 'plywood'
+        .join('\u00d7') + '  ' + (t.sheet ? 'plywood' : t.kind ? t.kind
           : Math.round(BR.estimate(t.m, { infill: state.infill }).grams) + 'g')));
       b.addEventListener('click', function () {
         state.isolate = state.isolate === t.name ? null : t.name;
@@ -1028,7 +1015,9 @@
       chips.appendChild(c);
     });
     pg.appendChild(chips);
+    pg.id = 'grp-presets';
     host.appendChild(pg);
+    host.appendChild(deckGroup());
 
     CONTROLS.forEach(function (grp) {
       var g = el('div', 'group');
@@ -1075,6 +1064,7 @@
         });
         it._set = set;
       });
+      g.id = 'grp-' + grp.group.toLowerCase().replace(/ /g, '-');
       host.appendChild(g);
       if (grp.group === 'Hill') host.appendChild(spikeGroup());
     });
@@ -1198,7 +1188,7 @@
     var ag = el('div', 'actions');
     var d1 = el('button', 'btn primary');
     d1.type = 'button';
-    d1.innerHTML = 'Download all tiles <span class="k">.zip</span>';
+    d1.innerHTML = 'Download all parts <span class="k">.zip</span>';
     d1.addEventListener('click', downloadZip);
     var dk = el('button', 'btn primary');
     dk.type = 'button';
@@ -1218,6 +1208,7 @@
     d3.addEventListener('click', downloadPlates);
     var d2 = el('button', 'btn');
     d2.type = 'button';
+    d2.id = 'btn-scad';
     d2.innerHTML = 'Download OpenSCAD source <span class="k">.scad</span>';
     d2.addEventListener('click', downloadScad);
     ag.appendChild(dk); ag.appendChild(d0); ag.appendChild(d3);
@@ -1225,6 +1216,7 @@
     host.appendChild(ag);
 
     var f = el('p', 'foot');
+    f.id = 'foot-solid';
     f.innerHTML = 'The project .3mf opens with its settings: PLA, ' +
       '<strong>10 top layers</strong>, <strong>15% adaptive cubic</strong> with ' +
       'combined infill, no supports. Slicing the STLs yourself, match those. ' +
@@ -1240,6 +1232,33 @@
     syncPrinter();
   }
 
+  // What the plywood option needs said up front, in place of the size controls.
+  function deckGroup() {
+    var g = el('div', 'group'), s = DK.build().sheet, h = DK.build().hardware;
+    g.id = 'grp-deck';
+    g.appendChild(el('h2', null, 'Plywood ramp'));
+    [ 'One size: 920 \u00d7 330 \u00d7 90 mm. The frame was stress tested on a ' +
+        'computer at this size only, so there is nothing to resize. It has not ' +
+        'been tested for real.',
+      'Cut one piece of 1/8 in birch plywood, ' + s.length + ' \u00d7 ' + s.width +
+        ' mm, face grain along the length. It must be exterior grade with no ' +
+        'voids and measure 3.0 to 3.3 mm.',
+      'Also needs ' + h.button + ' M4\u00d716 button-head screws, ' + h.flat +
+        ' M4\u00d712 flat-head screws, ' + h.inserts + ' M4 heat-set inserts, ' +
+        '2 mm rubber sheet and grip tape.',
+      'The project .3mf carries the PETG settings each part was tested with. ' +
+        'Don\u2019t lower the walls or infill, and don\u2019t use PLA.',
+      'The parts .zip has the cutting list and assembly steps. Leave the deck ' +
+        'bent overnight and test it with an adult before a child rides, and have ' +
+        'someone qualified check it.'
+    ].forEach(function (t) {
+      var n = el('p', 'hint', t);
+      n.style.margin = '0 0 10px';
+      g.appendChild(n);
+    });
+    return g;
+  }
+
   function setControl(key, v) {
     CONTROLS.forEach(function (g) {
       g.items.forEach(function (it) { if (it.k === key && it._set) it._set(v); });
@@ -1252,25 +1271,26 @@
     });
   }
   // Controls that only mean something for one shape are hidden for the others.
-  // A rib frame has no tiles, no dovetails and no flanks, so the controls that
-  // describe those are hidden rather than left to do nothing.
-  var SOLID_ONLY = { bevelRun:1, edgeLip:1, fit:1, deck:1 };
+  // The plywood ramp comes in one tested size with its own print settings, so
+  // every group but the printer is hidden rather than left to do nothing.
   function applyVisibility() {
     var deck = state.build === 'deck';
     CONTROLS.forEach(function (g) {
       g.items.forEach(function (it) {
-        var on = (!it.show || it.show()) && !(deck && SOLID_ONLY[it.k]);
+        var on = (!it.show || it.show()) && !(deck && it.k === 'fit');
         if (it._el) it._el.style.display = on ? '' : 'none';
       });
     });
-    var kb = document.querySelector('#btn-kit');
-    if (kb) kb.style.display =
-      (state.shape === 'rise' || state.shape === 'flat' || state.shape === 'fall')
-        ? '' : 'none';
-    ['#grp-spikes', '#grp-decal', '#grp-colour'].forEach(function (sel) {
+    function show(sel, on) {
       var n = document.querySelector(sel);
-      if (n) n.style.display = deck ? 'none' : '';
-    });
+      if (n) n.style.display = on ? '' : 'none';
+    }
+    show('#btn-kit', !deck && (state.shape === 'rise' || state.shape === 'flat' ||
+                               state.shape === 'fall'));
+    ['#grp-presets', '#grp-hill', '#grp-print-settings', '#grp-estimate',
+     '#grp-spikes', '#grp-decal', '#grp-colour', '#btn-scad', '#foot-solid']
+      .forEach(function (sel) { show(sel, !deck); });
+    show('#grp-deck', deck);
   }
   function markPreset() {
     document.querySelectorAll('[data-preset]').forEach(function (c) {
@@ -1291,6 +1311,7 @@
   }
 
   function slug() {
+    if (state.build === 'deck') return 'plywood_ramp_920x330x90';
     return 'hill_' + Math.round(state.hillLength) + 'x' + Math.round(state.hillWidth) +
            'x' + Math.round(state.hillHeight);
   }
@@ -1382,100 +1403,120 @@
   }
 
   // The plywood is the one part you cut rather than print, so it gets its own
-  // file with the size in the filename -- visible in the zip listing without
-  // opening anything.
+  // file with the size in the filename.
   function deckCutSheet() {
-    var d = result.deck, p2 = d.params;
-    var mm = function (v) { return Math.round(v); };
+    var s = result.deck.sheet;
     var inch = function (v) { return (v / 25.4).toFixed(2); };
-    var L = d.sheet.length, W = d.sheet.width;
-    // raised cosine of height H and wavelength lam has crest radius
-    // R = lam^2 / (2 pi^2 H); strain in a sheet of thickness t is t / 2R
-    var lam = p2.hillLength / Math.max(1, p2.humps);
-    var crestR = lam * lam / (2 * Math.PI * Math.PI * Math.max(1, p2.hillHeight));
     return [
-      'PLYWOOD CUT LIST -- Little Ripper deck ramp',
+      'PLYWOOD CUT LIST -- Little Ripper plywood ramp',
       '',
-      '  ONE PIECE:  ' + mm(L) + ' x ' + mm(W) + ' mm',
-      '              ' + inch(L) + ' x ' + inch(W) + ' in',
-      '  THICKNESS:  1/8 in (3.2 mm).',
+      '  ONE PIECE:  ' + s.length + ' x ' + s.width + ' mm',
+      '              ' + inch(s.length) + ' x ' + inch(s.width) + ' in',
       '',
-      '  This ramp bends to a ' + mm(crestR) + ' mm radius at the crest. Dry ply',
-      '  takes about 0.5% strain before the outer veneer checks, so the most it',
-      '  will bend here is ' + (crestR / 100).toFixed(1) + ' mm thick. 1/4 in ' +
-        (6.35 <= crestR / 100 ? 'would also make it' : 'will crack') + '.',
+      '  Birch, 1/8 in (3 mm), exterior glue, no voids.',
+      '  Measure it with calipers: 3.0 to 3.3 mm. Thicker jams in the 3.7 mm',
+      '  groove, thinner is weaker.',
+      '  Face grain MUST run along the ' + s.length + ' mm length. Across it, the',
+      '  sheet will crack when it bends.',
       '',
-      '  Grain must run along the ' + mm(L) + ' mm length, or it will not bend',
-      '  over the humps without cracking.',
+      '  A 24 x 30 in sheet is enough if the grain runs the 30 in way. Keep the',
+      '  offcuts to try in the groove of the first rail you print.',
       '',
-      '  Cut it 10-20 mm long and trim after bending -- the sheet takes up a',
-      '  little length as it curves.',
+      'SCREW HOLES, 4 at each end',
+      '  ' + s.screwFromEnd.toFixed(1) + ' mm in from the end, at ' +
+        s.screwY.join(' and ') + ' mm each side of the centreline.',
+      '  Drill 4.5 mm with scrap wood clamped underneath. Countersink the top',
+      '  only until a screw head sits just below the surface.',
       '',
-      'HOW IT GOES IN',
-      '',
-      '  No screws and no drilling. The sheet slides into a groove down each',
-      '  edge channel, from one end, like a drawer.',
-      '',
-      '  The width above already allows for it: the sheet runs ' +
-        mm(p2.grooveDepth) + ' mm into',
-      '  each groove, so it is wider than the gap between the channels.',
-      '',
-      '  Feed it in from the low end and push. It has to bend as it goes -- that',
-      '  is expected. If it binds, ease the leading corners with sandpaper',
-      '  rather than forcing it.',
-      '',
-      '  Slot height is ' + (p2.sheet + p2.plyClear).toFixed(1) + ' mm for a ' +
-        p2.sheet.toFixed(2) + ' mm sheet, so there is ' +
-        p2.plyClear.toFixed(1) + ' mm of slip.',
-      '  Nominal 1/8 in ply that measures over ' +
-        (p2.sheet + p2.plyClear).toFixed(1) + ' mm will not go in.',
-      '  Measure yours before printing the channels.',
+      'FINISH',
+      '  Sand every edge smooth. Varnish both faces, all edges and the holes.',
+      '  Rub paste wax along the two long edges so it slides in.',
       ''
     ].join('\n');
   }
 
   function deckReadme() {
-    var d = result.deck, p = d.params, e = result.estimate;
+    var d = result.deck, e = result.estimate, s = d.sheet, h = d.hardware;
     return [
-      'LITTLE RIPPER -- plywood deck ramp',
+      'LITTLE RIPPER -- plywood ramp, 920 x 330 x 90 mm',
       '',
-      p.hillLength + ' x ' + p.hillWidth + ' x ' + p.hillHeight + ' mm, ' +
-        p.humps + ' hump(s).',
-      'Printed: ' + (e.grams / 1000).toFixed(2) + ' kg, about ' +
-        Math.round(e.hours) + ' h.',
+      'READ FIRST',
+      '  The frame was stress tested on a computer, not for real. The plywood is',
+      '  the weak point: a rough estimate gives it about 1.9 times the strength it',
+      '  needs under a hard bump. Do the deck test below, and have someone',
+      '  qualified check the ramp before a child rides it.',
       '',
-      'PLYWOOD',
-      '  One piece, ' + Math.round(d.sheet.length) + ' x ' +
-        Math.round(d.sheet.width) + ' mm, 1/8 in (3.2 mm).',
-      '  Grain along the length so it bends over the humps.',
+      'PRINT  ' + d.count + ' parts, about ' + (e.grams / 1000).toFixed(1) +
+        ' kg of PETG',
+      '  Open the project .3mf in Bambu Studio and the settings come with it.',
+      '  In any other slicer, set them yourself. They are part of the strength:',
+      '    end ramps       4 walls, 15% cubic, 10 top layers',
+      '    rails and ribs  5 walls, 40% cubic',
+      '    splice plates   4 walls, 40% cubic',
+      '  0.2 mm layers, no supports, laid as they come. PETG, or ASA. Not PLA.',
+      '  Bin any part with splits or gaps between its layers.',
       '',
-      'PRINT',
-      '  ' + d.ribs.length + ' ribs, all different heights -- not interchangeable.',
-      '  2 thresholds from threshold_x2.stl.',
-      '  Stand the ribs on edge as oriented, so screws drive into the layers',
-      '  rather than between them. Brim them; they are thin walls.',
-      '  3 walls, 15% adaptive cubic, 6 top layers, no supports. These are not',
-      '  riding surfaces.',
+    ].concat(d.parts.map(function (q) {
+      return '    ' + (q.name + '              ').slice(0, 14) + ' x' + q.qty +
+             '  ' + q.what;
+    })).concat([
       '',
-      'ASSEMBLE',
-      '  Mark rib centrelines on the underside of the ply, from one end (mm):',
-      '    ' + d.ribs.map(function (b) { return Math.round(b.x); }).join(', '),
-      '  Ribs go tallest at the crests, descending outward.',
-      '  Bend the ply over them and screw down from the crests outward.',
-      '  ' + p.screwsPerRib + ' screws per rib at ' +
-        d.screwY.map(function (v) { return Math.round(v); }).join(' / ') +
-        ' mm across.',
-      '  Drill a 2.5 mm pilot through ply AND into the rib -- 8 mm of PLA will',
-      '  split if you drive a screw dry. #6 x 1/2 in pan head.',
-      '  Fit a threshold at each end over the ply edge.',
+      '  Print ONE end_rail_A first. Try a plywood offcut in its groove, and melt',
+      '  a spare insert into one of the 5.6 mm holes of a splice.',
       '',
-      'CHECK BEFORE RIDING',
-      '  Stand on a crest: more than ~3 mm sag means thin ply or a shifted rib.',
-      '  Every rib bearing; no rattle when you press between them.',
-      '  No step at either threshold -- that is where a wheel catches.',
-      '  Screw heads flush. Ease the exposed ply edges with sandpaper.',
+      'BUY',
+      '  ' + h.button + ' M4 x 16 button-head screws',
+      '  ' + h.flat + ' M4 x 12 flat-head screws',
+      '  ' + h.inserts + ' M4 heat-set inserts, about 8 mm long, for a 5.6 mm hole, and spares',
+      '  1/8 in birch plywood, exterior glue, no voids. See the plywood cut list',
+      '  2 mm self-adhesive neoprene, 12 in wide, 5 ft',
+      '  Outdoor grip tape, 12 in wide, 4 ft',
+      '  Plastic-safe screw locking compound that dries on the screw, such as',
+      '    Vibra-Tite VC-3. Ordinary liquid threadlocker can crack plastic.',
+      '',
+      'CUT THE RUBBER (mm)            CUT THE GRIP TAPE (mm)',
+      '  2 of 328 x 138, end ramps      1 of 651 x 294, deck',
+      '  2 of 306 x 40, their shelves   2 of 137 x 294, end ramps',
+      '  6 of 286 x 20, ribs',
+      '  4 of 186 x 20, end rails',
+      '  2 of 178 x 20, middle rails',
+      '',
+      'PUT IT TOGETHER',
+      '  1. Melt in the inserts: 4 in each end ramp, 3 in each rib half, 4 in',
+      '     each splice. Flush and square.',
+      '  2. Put locking compound on every screw and let it dry.',
+      '  3. Join each A rib half to its B twin with 2 screws. Rubber underneath.',
+      '  4. Each side is end_rail_A, middle_rail, end_rail_B in a line. Join them',
+      '     with 2 splices on the inside. Rubber underneath.',
+      '  5. Screw the ribs to one side, short, middle, tall, tall, middle, short,',
+      '     with their tops leaning the way the ramp does. Two screws an end.',
+      '  6. Add the other side. Fit every screw loosely, press the frame flat on',
+      '     the floor, then snug them. Hard tightening pulls inserts out.',
+      '  7. Lay an end_ramp_A and an end_ramp_B side by side, upside down, and',
+      '     stick the wide mat across both and the narrow one under the shelf.',
+      '     Same for the other end.',
+      '  8. Lift one end of the frame and LOWER it over the shelf of an end ramp.',
+      '     It cannot slide in from the end. Two screws from each side.',
+      '  9. With a helper and eye protection, slide the plywood in from the open',
+      '     end, countersinks up, until it meets the ramp. Fit 4 flat-head screws.',
+      ' 10. Lower the open end over the other end ramp. Fit the side screws, clamp',
+      '     the sheet down, fit the last 4 screws.',
+      '',
+      'TEST THE DECK',
+      '  Leave it bent overnight. Then have an adult hold on to something solid and',
+      '  step slowly on the middle of every gap between ribs. A crack, a crease or',
+      '  a loud snap means scrap the sheet.',
+      '  Stick the grip tape on only after that. Cut 10 mm holes over the screws.',
+      '',
+      'EVERY RIDE',
+      '  Helmet on, an adult within reach: the sides are a 90 mm drop.',
+      '  Flat ground, away from roads and slopes.',
+      '  Roll the empty bike over first: its frame must not touch.',
+      '  Check for cracks, loose screws and lifting tape.',
+      '  Loose screws are a choking hazard. Count all ' + (h.button + h.flat) +
+        ' when you take it apart.',
       ''
-    ].join('\n');
+    ]).join('\n');
   }
 
   // Every part that gets printed, moved to the origin with its footprint, so
@@ -1485,19 +1526,17 @@
   // in a kit, where three modules contribute a rib_00 each.
   function partsOf(res, isDeck, prefix, spikes) {
     var out = [], pre = prefix ? prefix + '__' : '';
-    function add(name, tris) {
+    function add(name, tris, print) {
       var m = BR.measure(tris), t = tris.slice(), i;
       for (i = 0; i < t.length; i += 3) {
         t[i] -= m.min[0]; t[i + 1] -= m.min[1]; t[i + 2] -= m.min[2];
       }
-      out.push({ name: pre + name, tris: t, size: m.size });
+      out.push({ name: pre + name, tris: t, size: m.size, print: print });
     }
     if (isDeck) {
-      var d = res.deck;
-      d.ribs.forEach(function (b) { add(b.name, b.tris); });
-      d.strips.forEach(function (b) { add(b.name, b.tris); });
-      d.channels.forEach(function (b) { add(b.name, b.tris); });
-      d.thresholds.forEach(function (b) { add(b.name, b.tris); });
+      res.deck.parts.forEach(function (q) {
+        for (var n = 1; n <= q.qty; n++) add(q.name + '_' + n, q.tris, q.print);
+      });
     } else {
       res.tiles.forEach(function (t) { add(t.name, t.tris); });
       if (spikes) add('spike_x' + spikes, BR.spikeMesh(res.params));
@@ -1516,17 +1555,8 @@
   function kitParts() {
     var out = [];
     [['up', 'rise'], ['flat', 'flat'], ['down', 'fall']].forEach(function (m) {
-      var cfg = tileState({ shape: m[1] });
-      if (state.build === 'deck') {
-        var d = DK.build({ hillLength: state.hillLength, hillWidth: state.hillWidth,
-                           hillHeight: state.hillHeight, humps: 1,
-                           crestFlat: 0, shape: m[1],
-                           bedX: state.bedX, bedY: tileBedY() });
-        out = out.concat(partsOf({ deck: d }, true, m[0], 0));
-      } else {
-        var r = BR.build(cfg);
-        out = out.concat(partsOf(r, false, m[0], 0));
-      }
+      var r = BR.build(tileState({ shape: m[1] }));
+      out = out.concat(partsOf(r, false, m[0], 0));
     });
     return out;
   }
@@ -1536,6 +1566,7 @@
   // inside the part of the format that is actually specified.
   // A custom bed gets no keep-outs: we do not know what it reserves.
   function printSettings() {
+    if (state.build === 'deck') return DK.SETTINGS;
     return { layerHeight: state.layerHeight, wallLoops: state.wallLoops,
              topLayers: state.topLayers, bottomLayers: 3,
              infill: state.infill, infillPattern: state.infillPattern };
@@ -1544,7 +1575,7 @@
   // More than one filament on the plate: AMS mode splits each decal into its
   // own body precisely so you can assign it a different filament.
   function multicolour() {
-    return !!(state.ams && state.decal && state.decal !== 'none');
+    return !!(state.build !== 'deck' && state.ams && state.decal && state.decal !== 'none');
   }
 
   // Returned in packing coordinates, which start offX into the plate.
@@ -1580,12 +1611,16 @@
       window.alert('These parts do not fit the bed with the reserved areas ' +
         'kept clear, so they have been left at the front-left corner and will ' +
         'overlap them:\n\n  ' + packed.unplaceable.join('\n  ') +
-        '\n\nTurn off Purge area, or reduce the width, and download again.');
+        '\n\n' + (state.build === 'deck'
+          ? 'The side rails are 230 mm long and this ramp comes in one size, so ' +
+            'it needs a bigger printer.'
+          : 'Turn off Purge area, or reduce the width, and download again.'));
     }
     var dx = plateOffX();
     return packed.map(function (pl) {
       return pl.items.map(function (it) {
         return { name: it.part.name, tris: it.part.tris, rot: it.rot,
+                 print: it.part.print,
                  at: [dx + it.at[0] + (it.rot ? it.part.size[1] : 0), it.at[1]] };
       });
     });
@@ -1635,23 +1670,15 @@
     var enc = new TextEncoder();
     if (state.build === 'deck') {
       var d = result.deck;
-      var df = d.ribs.map(function (b) {
-        var m = BR.measure(b.tris);
-        return { name: b.name + '.stl', data: BR.stlBinary(b.tris, m.min) };
-      });
-      d.strips.concat(d.channels).forEach(function (b) {
-        var bm = BR.measure(b.tris);
-        df.push({ name: b.name + '.stl', data: BR.stlBinary(b.tris, bm.min) });
-      });
-      d.thresholds.forEach(function (th) {
-        var tm = BR.measure(th.tris);
-        df.push({ name: th.name + '.stl', data: BR.stlBinary(th.tris, tm.min) });
+      var df = d.parts.map(function (q) {
+        return { name: q.name + '_x' + q.qty + '.stl',
+                 data: BR.stlBinary(q.tris, BR.measure(q.tris).min) };
       });
       df.push({ name: 'PLYWOOD-CUT-' + Math.round(d.sheet.length) + 'x' +
                       Math.round(d.sheet.width) + 'mm.txt',
                 data: enc.encode(deckCutSheet()) });
       df.push({ name: 'README.txt', data: enc.encode(deckReadme()) });
-      save(BR.zip(df), slug() + '-deck.zip');
+      save(BR.zip(df), slug() + '.zip');
       return;
     }
     var files = result.tiles.map(function (t) {
@@ -1723,13 +1750,6 @@
         if (state.build === b.dataset.build) return;
         state.build = b.dataset.build;
         state.isolate = null;
-        // The two builds want different shells, and the project bakes whatever
-        // these controls say. A solid tile is a riding surface with dovetails
-        // cut into its walls; nothing in a deck frame is either, and at 6 / 10
-        // it would print well over what its instructions quote.
-        state.wallLoops = state.build === 'deck' ? 3 : 6;
-        state.topLayers = state.build === 'deck' ? 6 : 10;
-        syncInputs();
         document.querySelectorAll('[data-build]').forEach(function (o) {
           o.setAttribute('aria-pressed', String(o === b));
         });

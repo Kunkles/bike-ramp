@@ -440,6 +440,18 @@
   // point at the PLA slot instead.
   var DEFAULT_FILAMENT = 2;
 
+  // Settings one part needs that differ from the project's. Studio reads these
+  // off the object, the same place its own Objects tab keeps them.
+  function partSettings(s) {
+    if (!s) return '';
+    function row(k, v) {
+      return '    <metadata key="' + k + '" value="' + v + '"/>\n';
+    }
+    return row('wall_loops', s.wallLoops) +
+           row('sparse_infill_density', Math.round(s.infill * 100) + '%') +
+           row('top_shell_layers', s.topLayers);
+  }
+
   function modelSettings(plates) {
     var out = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'], id = 2;
     var ids = [];
@@ -449,6 +461,7 @@
         out.push('  <object id="' + id + '">\n' +
                  '    <metadata key="name" value="' + esc(o.name) + '"/>\n' +
                  '    <metadata key="extruder" value="' + DEFAULT_FILAMENT + '"/>\n' +
+                 partSettings(o.print) +
                  '    <part id="' + (id - 1) + '" subtype="normal_part">\n' +
                  '      <metadata key="name" value="' + esc(o.name) + '"/>\n' +
                  '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>\n' +
@@ -502,13 +515,27 @@
     // trees from one part reach into the next and Studio refuses to slice --
     // "gcode path conflicts".
     d.enable_support = '0';
+    if (s.material === 'PETG') usePetg(d);
     d.ensure_vertical_shell_thickness = 'enabled';
     d.from = 'project';
     d.name = 'project_settings';
     return JSON.stringify(d);
   }
 
-  // plates: [[{name, tris, at:[x,y], rot}], ...]
+  // Load the slot the parts use with Studio's own PETG preset. Each list holds
+  // one value a filament, or two (one per nozzle type), so replace only this
+  // slot's share. See pack_petg.py.
+  function usePetg(d) {
+    var petg = (typeof module === 'object' && module.exports)
+      ? require('./bambu_petg.json') : (root.BAMBU_PETG || {});
+    Object.keys(petg).forEach(function (k) {
+      var list = d[k].slice(), n = petg[k].length, i;
+      for (i = 0; i < n; i++) list[(DEFAULT_FILAMENT - 1) * n + i] = petg[k][i];
+      d[k] = list;
+    });
+  }
+
+  // plates: [[{name, tris, at:[x,y], rot, print}], ...]
   //
   // Studio would not accept a plain core-spec 3MF with inline meshes: it loads
   // the geometry and throws the config away ("invalid config, load geometry
@@ -592,7 +619,7 @@
     plates.forEach(function (pl, pi) {
       var org = plateOrigin(pi, cols, bedW, bedD);
       pl.forEach(function (o) {
-        flat.push({ name: o.name, tris: o.tris, rot: o.rot,
+        flat.push({ name: o.name, tris: o.tris, rot: o.rot, print: o.print,
                     at: [org[0] + o.at[0], org[1] + o.at[1], 0] });
       });
     });

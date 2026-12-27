@@ -30,6 +30,8 @@ than a drop.
 | `testplate/` | a one-plate test print with full-size joints — do this first |
 | `stlinfo.py` | bounding box + filament estimate for exported STLs |
 | `preview.py` | renders the STLs to a PNG |
+| `deck/` | the plywood ramp: printed parts and [how it works](deck/README.md) |
+| `webapp/deck.js` | places those parts, lays them out and sizes the plywood |
 | `webapp/geom.js` | the model reimplemented as a mesh generator, shared by the app and the tests |
 | `webapp/test.js` | checks the mesher against OpenSCAD and proves every tile is watertight |
 | `webapp/build.py` | inlines everything into the single-file app |

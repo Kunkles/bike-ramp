@@ -389,5 +389,67 @@ console.log('\n7. decals sit on the flanks, never the riding surface\n');
   ok(onJoint === 0, `${onJoint} decal blocks overlap a dovetail`);
 }
 
+// ------------------------------------------------------- the plywood ramp --
+{
+  console.log('\nplywood ramp');
+  const DK = require('./deck.js'), TMF = require('./threemf.js');
+  const d = DK.build();
+  ok(d.count === 26, `${d.count} printed parts, expected 26`);
+  const box = {};
+  for (const q of d.parts) {
+    const m = BR.measure(q.tris), bad = nonManifold(q.tris);
+    ok(bad === 0, `${q.name} has ${bad} bad edges`);
+    // signed, so a part turned inside out by its mirror or its turn shows up
+    let v = 0;
+    const t = q.tris;
+    for (let i = 0; i < t.length; i += 9)
+      v += t[i] * (t[i+4] * t[i+8] - t[i+7] * t[i+5]) -
+           t[i+1] * (t[i+3] * t[i+8] - t[i+6] * t[i+5]) +
+           t[i+2] * (t[i+3] * t[i+7] - t[i+6] * t[i+4]);
+    ok(v > 0, `${q.name} is inside out`);
+    // flat side down: a real face on the bed, not an edge or a corner
+    let area = 0;
+    for (let i = 0; i < t.length; i += 9)
+      if ([2, 5, 8].every((k) => Math.abs(t[i + k] - m.min[2]) < 0.011))
+        area += Math.abs((t[i+3]-t[i]) * (t[i+7]-t[i+1]) - (t[i+6]-t[i]) * (t[i+4]-t[i+1])) / 2;
+    ok(area > 2000, `${q.name} has only ${area.toFixed(0)} mm2 on the bed`);
+    for (const pl of q.placed) {
+      const b = BR.measure(pl.tris);
+      for (let c = 0; c < 3; c++) {
+        const lim = [920, 330, 100][c];
+        ok(b.min[c] > -0.02 && b.min[c] + b.size[c] < lim + 0.02,
+           `${q.name} sticks out of the ramp`);
+      }
+    }
+    box[q.name] = m;
+  }
+  ok(d.sheet.length === 654 && d.sheet.width === 308,
+     `plywood is ${d.sheet.length} x ${d.sheet.width}`);
+  ok(Math.abs(DK.top(460) - 90) < 0.5, `crest is ${DK.top(460).toFixed(1)} mm`);
+  // the ribs hold the sheet: each top is 0.2 mm under it, never into it
+  for (const [n, s] of [['rib_short_A', 245.7], ['rib_middle_A', 331.4], ['rib_tall_A', 417.1]]) {
+    let gap = 1e9;
+    const p = d.parts.find((q) => q.name === n).placed[0].tris;
+    for (let i = 0; i < p.length; i += 3) gap = Math.min(gap, DK.under(p[i]) - p[i + 2]);
+    ok(gap > 0 && gap < 0.4, `${n} is ${gap.toFixed(2)} mm from the sheet`);
+  }
+  // PETG goes in the slot the parts use, and nowhere else
+  const c = JSON.parse(TMF.projectSettings(DK.SETTINGS));
+  const pla = JSON.parse(TMF.projectSettings(Object.assign({}, DK.SETTINGS, { material: '' })));
+  ok(c.filament_type.join() === 'ABS,PETG,PLA', `filaments ${c.filament_type}`);
+  ok(c.nozzle_temperature.join() === '270,270,255,255,220,220', `temps ${c.nozzle_temperature}`);
+  ok(Object.keys(c).every((k) => !Array.isArray(c[k]) || c[k].length === pla[k].length),
+     'a filament list changed length');
+  ok(pla.filament_type.join() === 'ABS,PLA,PLA', 'PETG leaked into the PLA project');
+  // each part keeps the walls and infill it was tested with
+  const xml = TMF._modelSettings([d.parts.map((q) => ({ name: q.name, print: q.print }))]);
+  const cfg = (n, k) => new RegExp('value="' + n + '"/>[^]*?key="' + k + '" value="([^"]*)"').exec(xml)[1];
+  ok(cfg('end_ramp_A', 'wall_loops') === '4' && cfg('end_ramp_A', 'sparse_infill_density') === '15%',
+     'end ramp settings');
+  ok(cfg('rib_tall_A', 'wall_loops') === '5' && cfg('rib_tall_A', 'sparse_infill_density') === '40%',
+     'rib settings');
+  console.log(`   ${d.count} parts sealed, seated and carrying their own settings`);
+}
+
 console.log(fail ? `\n${fail} FAILURES\n` : '\nall checks passed\n');
 process.exit(fail ? 1 : 0);
